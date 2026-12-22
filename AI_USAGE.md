@@ -1,22 +1,55 @@
 # How AI was used
 
+AI wrote nearly all of the code, tests and documents in this repository. The owner set the direction, chose between the
+options and approved each stage.
+
 ## Tools
 
-- **Claude Code** (Anthropic's Claude models) for the design discussion, the implementation plan, the code, the tests and
-  the documents in this repository.
-- **A separate Claude session or agent** as an independent reviewer of the design, the plan and the finished work.
+- **Claude Code** with two models: Claude Opus 5.6 for the design, the plan and the reviews, Claude Sonnet 5.6 for most of
+  the code and tests.
+- **Separate AI reviewers.** A fresh agent that had not written the work reviewed the design, the plan and the finished
+  code. It was given the documents and the branch, not the author's conclusions.
 
 ## Who did what
 
 | Part | AI | Owner |
 |---|---|---|
-| Design | Proposed options with trade-offs and wrote the spec | Chose every option; see the [decision record](docs/superpowers/decisions/2026-12-21-cv-feedback-chatbot-decisions.md) |
+| Design | Proposed options with trade-offs and wrote the spec | Chose between the options; see the [decision record](docs/superpowers/decisions/2026-12-21-cv-feedback-chatbot-decisions.md) |
 | UI | Built the mockup, then the components from it | Approved the mockup |
-| Plan | Wrote the task list | Approved it |
-| Code and tests | Wrote them task by task, test first, and merged pull requests once CI passed | Allowed that, and checks the work at the planned stops |
+| Plan | Wrote the task list | Had the fixed AI limits changed (see below), then approved it |
+| Code and tests | Wrote them task by task, test first, and merged pull requests once CI passed | Allowed that, and decides at the planned stops |
+| Reviews | Found defects, then fixed them with a failing test first | Decides on open points |
 | Accounts, keys, deployment | Prepared the files and checklists | Creates the accounts and enters the keys |
 
-## One AI output that was rejected or fixed
+## One AI output that was rejected
 
-> **TODO (owner):** describe one real example in your own words: what the AI produced, why it was wrong, and what you
-> did about it.
+**What AI produced.** The plan fixed the limits for the AI services in the code: how long an answer may be, how much text is
+sent, how many requests a day. The numbers suited the free plans.
+
+**Why it was wrong.** The owner asked what happens after upgrading to a paid plan. The service would allow more, but our own
+code would still cut answers short, and every change of plan would need a code change and a deployment.
+
+**What was done.** The owner rejected that part. The limits became environment variables, set per provider, because one
+service can be paid while another stays free. A value out of range stops the API at startup and names the variable. An
+answer that still reaches the limit gets a Continue button. See decision 39 in the decision record.
+
+## Mistakes found along the way
+
+| What AI got wrong | How it was found | What changed |
+|---|---|---|
+| The plan never filled the production database with its first settings, so every review would have failed after the first deployment while the health check stayed green | AI review of the plan, before any code | The deployment seeds the database, and empty tables fall back to defaults in the code |
+| The 10 s limit for reading a PDF could not stop the work: a dense 1.2 MB file blocked the whole API for 112 s | AI review of the finished core flow | PDFs are read in a worker thread that can be stopped (PR #7) |
+| Streamed answers would have appeared all at once, because Next.js compression held them back | A trial run during planning, not reading the code | Stream responses are sent with `no-transform` |
+| The admin password could end up in the page address if the form was sent before the page had loaded fully | AI review of the admin pages | Fixed in PR #9 |
+
+## Work log
+
+| Date | Work | AI | Owner | Checked by |
+|---|---|---|---|---|
+| 2026-12-21 | Design | Options, spec, decision record | Made the design decisions | AI review of the spec |
+| 2026-12-22 | Mockup and plan | Clickable mockup, 31 tasks | Approved both; limits moved to the environment; answers in English only | Browser checks of the mockup, AI review of the plan |
+| 2026-12-22 | Core flow: upload, review, chat (PRs #1 to #7) | Code, tests, fixes after review | Allowed merging on green CI | CI, browser tests, AI review |
+| 2026-12-22 | Database, injection eval, admin pages, export (PRs #8 and #9) | Code, tests, fixes after review | Allowed merging on green CI | CI, tests on a real Postgres, browser tests, AI review |
+
+**Not checked yet (2026-12-22):** no real AI service has been called and nothing is deployed. All results so far come from a
+stand-in for the AI services.
