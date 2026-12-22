@@ -72,7 +72,7 @@ describe('cachedRead', () => {
   });
 
   it('is not taken back by an older read that answers late', async () => {
-    let answerLate = (_: string) => {};
+    let answerLate: (value: string) => void = () => {};
     const load = vi
       .fn<() => Promise<string>>()
       .mockReturnValueOnce(new Promise((resolve) => (answerLate = resolve)))

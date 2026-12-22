@@ -16,6 +16,9 @@ export class PrismaPromptSource implements PromptSource {
         load: () => db.promptVersion.findFirst({ where: { kind, isActive: true }, select: { id: true, body: true } }),
       });
     this.read = { review: reader('review'), chat: reader('chat') };
+    // Read at start-up, so that there is a stored value to keep if the database fails before the first request.
+    void this.read.review();
+    void this.read.chat();
   }
 
   getActive(kind: PromptKind): Promise<Prompt> {
