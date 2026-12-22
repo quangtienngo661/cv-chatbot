@@ -133,6 +133,28 @@ describe('useSession', () => {
     expect(vi.mocked(streamChat).mock.calls[1]![0]).toMatchObject({ history: [], question: 'Why?' });
   });
 
+  it('retries a second turn with the first one as its history', async () => {
+    const { result } = await toTalk();
+    vi.mocked(streamChat).mockImplementationOnce(() => answering([{ event: 'delta', text: 'one' }, done]));
+    await act(async () => result.current.ask('first'));
+    vi.mocked(streamChat).mockImplementationOnce(() =>
+      answering([
+        { event: 'delta', text: 'cut' },
+        { event: 'error', ...detail('STREAM_INTERRUPTED') },
+      ]),
+    );
+    await act(async () => result.current.ask('second'));
+    vi.mocked(streamChat).mockImplementationOnce(() => answering([done]));
+    await act(async () => result.current.retryTurn());
+    expect(vi.mocked(streamChat).mock.calls[2]![0]).toMatchObject({
+      question: 'second',
+      history: [
+        { role: 'user', content: 'first' },
+        { role: 'assistant', content: 'one' },
+      ],
+    });
+  });
+
   it('asks before the page is left, only while a CV is in memory', async () => {
     const view = setup();
     expect(leaving()).toBe(false);

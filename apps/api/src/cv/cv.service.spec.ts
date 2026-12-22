@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { makeDensePdf, makePdf } from '../../test/fixtures/pdf.js';
+import { captureLogs } from '../../test/helpers.js';
 import type { ApiError } from '../common/api-error.js';
 import { loadAiLimits } from '../config/env.js';
 import { CvService, normaliseText } from './cv.service.js';
@@ -169,5 +170,21 @@ describe('normaliseText', () => {
 
   it('keeps tabs and Vietnamese text', () => {
     expect(normaliseText('Kỹ sư\tphần mềm')).toBe('Kỹ sư\tphần mềm');
+  });
+});
+
+describe('a damaged PDF', () => {
+  it('writes nothing to the output of the process, where the logs go', async () => {
+    const pdf = await makePdf();
+    // A wrong table of contents makes PDF.js rebuild it, and say so when it is allowed to.
+    const damaged = Buffer.from(pdf.toString('latin1').replace(/startxref\n\d+/, 'startxref\n999999'), 'latin1');
+    const logs = captureLogs();
+    try {
+      await codeOf(new CvService(new UnpdfParser(), limits).parse(damaged));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(logs.text()).toBe('');
+    } finally {
+      logs.restore();
+    }
   });
 });

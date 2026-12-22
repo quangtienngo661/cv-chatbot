@@ -298,3 +298,31 @@ describe('conversation', () => {
     missing('New messages');
   });
 });
+
+describe('what the server decides', () => {
+  it('sends only as many earlier pairs as the server allows', async () => {
+    const user = await openReview({ config: { ...config, limits: { ...config.limits, maxHistoryPairs: 1 } } });
+    answers(delta('a'), done());
+    for (const question of ['one', 'two', 'three']) await user.type(box(), `${question}{Enter}`);
+    expect(vi.mocked(streamChat).mock.calls[2]![0].history).toEqual([
+      { role: 'user', content: 'two' },
+      { role: 'assistant', content: 'a' },
+    ]);
+  });
+
+  it('asks again once the changed list of services is accepted during a chat', async () => {
+    const user = await openReview();
+    answers(failure('NOTICE_CHANGED'));
+    await user.type(box(), 'Why?{Enter}');
+    vi.mocked(getPublicConfig).mockResolvedValue({ ...config, providers: ['gemini'] });
+    answers(delta('Because.'), done());
+    await user.click(button('Read the notice'));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    await screen.findByText('Because.');
+    expect(vi.mocked(streamChat).mock.calls[1]![0]).toMatchObject({
+      question: 'Why?',
+      consentedProviders: ['gemini'],
+    });
+  });
+});

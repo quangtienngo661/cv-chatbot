@@ -276,3 +276,21 @@ describe('REVIEW_PROVIDER_SCHEMA', () => {
     ]);
   });
 });
+
+describe('the SDK keeps quiet', () => {
+  it('writes nothing to the console, even when OPENAI_LOG asks for debug output', async () => {
+    vi.stubEnv('OPENAI_LOG', 'debug');
+    const written: unknown[][] = [];
+    const spies = (['debug', 'info', 'log', 'warn', 'error'] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation((...args: unknown[]) => void written.push(args)),
+    );
+    try {
+      const { adapter: a } = adapter(() => completion('ok'));
+      await a.complete(request, signal());
+      expect(written).toEqual([]);
+    } finally {
+      spies.forEach((spy) => spy.mockRestore());
+      vi.unstubAllEnvs();
+    }
+  });
+});

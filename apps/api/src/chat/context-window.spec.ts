@@ -97,6 +97,17 @@ describe('chatPromptBuilder', () => {
     expect(user(short)).not.toContain('"why"');
   });
 
+  it('shortens the review when the whole one would leave less than 800 tokens for the history', () => {
+    const question = text(1000);
+    const size = estimateTokens(
+      build({ question })(100_000)!
+        .messages.map((m) => m.content)
+        .join(''),
+    );
+    expect(user(build({ question })(size + 800))).toContain('"why"');
+    expect(user(build({ question })(size + 799))).not.toContain('"why"');
+  });
+
   it('gives null when even the short review does not fit', () => {
     expect(build({ cvText: 'c'.repeat(9000), review: maxReview })(4000)).toBeNull();
   });

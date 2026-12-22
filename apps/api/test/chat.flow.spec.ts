@@ -71,6 +71,16 @@ describe('POST /chat', () => {
     expect(sink.rows.at(-1)).toMatchObject({ requestId: meta.requestId, kind: 'chat', outcome: 'ok' });
   });
 
+  it('sends the earlier turns to the service along with the question', async () => {
+    const history = [
+      { role: 'user', content: 'Earlier: [[stub:groq=503]]' },
+      { role: 'assistant', content: 'Noted.' },
+    ];
+    // The stub acts on a directive wherever it is in the prompt, so this proves the history got there.
+    const events = parse((await chat({ ...chatBody, history })).text);
+    expect(events[0]).toMatchObject({ event: 'meta', provider: 'cloudflare' });
+  });
+
   it('names the provider that answered after a failure', async () => {
     const events = await answerTo('Why? [[stub:groq=503]]');
     expect(events[0]).toMatchObject({ event: 'meta', provider: 'cloudflare' });
