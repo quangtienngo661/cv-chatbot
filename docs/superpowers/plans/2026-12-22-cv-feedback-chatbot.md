@@ -311,14 +311,14 @@ export function makePdf(o: { pages?: number; text?: string }): Promise<Buffer>  
 service, so exactly 4 MB is accepted. Check order: size → `%PDF` at byte 0 → open (any throw → `CV_UNREADABLE`) → pages →
 text → no text → too short → too long. Open and text together have 10 s.
 
-- [ ] Tests, one per row of spec §5 with the exact code: a PNG header named `cv.pdf` → `CV_NOT_PDF`; exactly 4 MB of non-PDF
+- [x] Tests, one per row of spec §5 with the exact code: a PNG header named `cv.pdf` → `CV_NOT_PDF`; exactly 4 MB of non-PDF
       bytes → `CV_NOT_PDF`, one byte more → `CV_TOO_LARGE`, 5 MB → `CV_TOO_LARGE` (Multer rejects this one itself); `%PDF-1.7` plus random bytes → `CV_UNREADABLE`; a parser that
       never resolves → `CV_UNREADABLE` after 10 s (fake timers); blank page → `CV_NO_TEXT`; 199 characters →
       `CV_TOO_SHORT`; 200 → 200; 11 pages → `CV_TOO_LONG`, and `text()` was not called; 9001 characters →
       `CV_TOO_LONG`; no file → `VALIDATION_FAILED`. The exact character counts use a fake `PdfParser`, not a real PDF.
-- [ ] Tests for `normaliseText`: `'a\u0000b'` → `'ab'`; `'a  \n\n\n\nb'` → `'a\n\nb'`; `'Kỹ sư\tphần mềm'` unchanged.
-- [ ] Success: a 2-page PDF returns `pages: 2` and `estimatedTokens === Math.ceil(text.length / 3)`.
-- [ ] Commit `feat(cv): parse and validate uploaded pdfs in memory`. Open the PR for Milestone 2.
+- [x] Tests for `normaliseText`: `'a\u0000b'` → `'ab'`; `'a  \n\n\n\nb'` → `'a\n\nb'`; `'Kỹ sư\tphần mềm'` unchanged.
+- [x] Success: a 2-page PDF returns `pages: 2` and `estimatedTokens === Math.ceil(text.length / 3)`.
+- [x] Commit `feat(cv): parse and validate uploaded pdfs in memory`. Open the PR for Milestone 2.
 
 ## Milestone 3: Prompts and AI gateway (branch `feat/ai-gateway`)
 
