@@ -26,6 +26,6 @@ function createGateway(env: Env, limits: AiLimits, settings: SettingsSource, tel
     ReviewRunner,
     ChatRunner,
   ],
-  exports: [ReviewRunner, ChatRunner],
+  exports: [ReviewRunner, ChatRunner, Gateway],
 })
 export class AiModule {}

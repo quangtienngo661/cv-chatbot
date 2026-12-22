@@ -41,6 +41,7 @@ export const ERROR_META = {
   FORBIDDEN: { status: 403, retryable: false, message: "This request isn't allowed." },
   NOT_FOUND: { status: 404, retryable: false, message: "This address doesn't exist." },
   INTERNAL_ERROR: { status: 500, retryable: false, message: 'Something went wrong on our side.' },
+  DATABASE_UNAVAILABLE: { status: 503, retryable: true, message: 'The database is not reachable. Try again.' },
 } as const satisfies Record<string, { status: number; message: string; retryable: boolean }>;
 
 export type ErrorCode = keyof typeof ERROR_META;

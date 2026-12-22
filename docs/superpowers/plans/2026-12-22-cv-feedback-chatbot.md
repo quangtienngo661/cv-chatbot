@@ -879,9 +879,9 @@ export function verifySession(cookie: string, secret: string, now: number): { su
 - `GET/PUT /admin/providers`, `GET /admin/stats`, `GET /admin/calls?limit=50` (max 200). `PUT` takes all three rows; reject a model
   outside the allowlist, duplicate priorities and a set with every provider disabled. A successful `PUT` clears the settings
   cache. Stats fields as spec §10.2.
-- [ ] DB tests: swapping priorities 1 and 2 works; on fixture rows with latencies 100, 200, 300, 400 ms, p50 is 250 and p95 is 385;
+- [x] DB tests: swapping priorities 1 and 2 works; on fixture rows with latencies 100, 200, 300, 400 ms, p50 is 250 and p95 is 385;
       a request with outcomes `server_error`, `ok` counts as one that needed a fallback only when the providers differ.
-- [ ] Commit `feat(admin): manage providers and read statistics`.
+- [x] Commit `feat(admin): manage providers and read statistics`.
 
 ### Task 23: Prompt management API
 

@@ -29,6 +29,7 @@ describe('ERROR_META', () => {
       FORBIDDEN: '403',
       NOT_FOUND: '404',
       INTERNAL_ERROR: '500',
+      DATABASE_UNAVAILABLE: '503 retry',
     });
   });
 

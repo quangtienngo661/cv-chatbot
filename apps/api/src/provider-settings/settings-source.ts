@@ -6,6 +6,8 @@ export const SETTINGS_SOURCE = Symbol('SETTINGS_SOURCE');
 
 export interface SettingsSource {
   get(): Promise<ProviderSetting[]>;
+  /** Forgets anything cached, after a change. */
+  clear?(): void;
 }
 
 /** The models an admin can choose from (spec §6.1). */

@@ -5,7 +5,7 @@ import { cachedRead } from './cached-read.js';
 import type { PrismaService } from './prisma.service.js';
 
 export class PrismaSettingsSource implements SettingsSource {
-  private readonly read: () => Promise<ProviderSetting[]>;
+  private readonly read: (() => Promise<ProviderSetting[]>) & { clear(): void };
 
   constructor(db: PrismaService) {
     this.read = cachedRead({
@@ -32,5 +32,9 @@ export class PrismaSettingsSource implements SettingsSource {
 
   get(): Promise<ProviderSetting[]> {
     return this.read();
+  }
+
+  clear(): void {
+    this.read.clear();
   }
 }
