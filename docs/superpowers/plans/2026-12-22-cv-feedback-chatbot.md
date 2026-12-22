@@ -283,14 +283,14 @@ export const TUNING = {
 **Interfaces — produces** `@Public()` (skips the secret check), global `OriginSecretGuard` (header `x-origin-secret`) and
 `ClientThrottlerGuard`, registered in that order so the IP header is read only after the secret passed.
 
-- [ ] Compare SHA-256 digests of both values with `timingSafeEqual`, so length differences don't throw.
-- [ ] `getTracker` returns `x-client-ip`, or `'unknown'`. Throttled → `ApiError('TOO_MANY_REQUESTS', secondsUntilReset)`.
-- [ ] Limits with `@Throttle`: `/cv/parse` 20/h, `/review` 10/h, `/chat` 60/h, `/admin/login` 5 per 15 min; default 300/h. `/health` has
+- [x] Compare SHA-256 digests of both values with `timingSafeEqual`, so length differences don't throw.
+- [x] `getTracker` returns `x-client-ip`, or `'unknown'`. Throttled → `ApiError('TOO_MANY_REQUESTS', secondsUntilReset)`.
+- [x] Limits with `@Throttle`: `/cv/parse` 20/h, `/review` 10/h, `/chat` 60/h, `/admin/login` 5 per 15 min; default 300/h. `/health` has
       `@SkipThrottle()`, because container healthchecks call it all day.
-- [ ] Tests: no secret → 403 `FORBIDDEN`; wrong secret of another length → 403; `/health` without secret → 200, also on the 301st call; on a test
+- [x] Tests: no secret → 403 `FORBIDDEN`; wrong secret of another length → 403; `/health` without secret → 200, also on the 301st call; on a test
       route limited to 2, the third call from ip `1.1.1.1` → 429 with `retryAfterSeconds` ≥ 1 while `2.2.2.2` still gets
       200; a changed `x-forwarded-for` with the same `x-client-ip` does not reset the limit.
-- [ ] Commit `feat(api): require the proxy secret and throttle by client ip`.
+- [x] Commit `feat(api): require the proxy secret and throttle by client ip`.
 
 ### Task 5: CV parsing
 
