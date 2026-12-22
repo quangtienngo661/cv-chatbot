@@ -319,7 +319,304 @@
     background: oklch(0.25 0.03 165 / 0.4);
   }
 
+  /* Conversation */
+  .talkwrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .talk {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .scroll {
+    flex: 1;
+    overflow: hidden auto;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  .col {
+    max-width: 800px;
+    margin: auto;
+    padding: --spacing(6) --spacing(4);
+  }
+  .log {
+    display: grid;
+    gap: --spacing(6);
+    overflow-wrap: anywhere;
+  }
+  .log > * {
+    min-width: 0;
+  }
+  .mine {
+    justify-self: end;
+    max-width: min(85%, 56ch);
+    background: var(--color-tint);
+    border-radius: 16px 16px 4px 16px;
+    padding: --spacing(3) --spacing(4);
+    white-space: pre-wrap;
+  }
+  .bot {
+    max-width: 68ch;
+  }
+  .bot p + p,
+  .bot p + ul,
+  .bot p + ol,
+  .bot ul,
+  .bot ol,
+  .bot ul + p,
+  .bot ol + p,
+  .bot pre {
+    margin-top: --spacing(3);
+  }
+  .bot > :first-child {
+    margin-top: 0;
+  }
+  .bot ul {
+    list-style: disc;
+    padding-left: 1.25em;
+  }
+  .bot ol {
+    list-style: decimal;
+    padding-left: 1.5em;
+  }
+  .bot li + li {
+    margin-top: --spacing(1);
+  }
+  .bot pre {
+    overflow-x: auto;
+  }
+  .tag {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    margin-top: --spacing(2);
+    display: flex;
+    gap: --spacing(3);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .error .alert {
+    margin-top: --spacing(2);
+  }
+  .wait {
+    display: flex;
+    align-items: center;
+    gap: --spacing(3);
+    color: var(--color-muted);
+  }
+  .dots {
+    display: inline-flex;
+    gap: 5px;
+  }
+  .dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-green);
+    animation: blink 1.2s infinite var(--ease-arrive);
+  }
+  .dots i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .dots i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  .review {
+    display: grid;
+    gap: --spacing(4);
+  }
+  .verdict {
+    background: var(--color-green);
+    color: var(--color-on-green);
+    border-radius: 16px;
+    padding: --spacing(6);
+  }
+  .verdict h2 {
+    font-size: var(--text-md);
+    color: var(--color-on-green-soft);
+    margin-bottom: --spacing(2);
+  }
+  .verdict p {
+    font-size: var(--text-lg);
+    line-height: 1.5;
+  }
+  .verdict a {
+    color: inherit;
+  }
+  .pair {
+    display: grid;
+    gap: --spacing(4);
+  }
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 16px;
+    padding: --spacing(6) --spacing(4);
+  }
+  .card h2 {
+    font-size: var(--text-lg);
+    margin-bottom: --spacing(4);
+  }
+  .card dt {
+    font-weight: 600;
+  }
+  .card dd {
+    color: var(--color-muted);
+  }
+  .card dl > div + div {
+    margin-top: --spacing(4);
+  }
+  .rw + .rw {
+    border-top: 1px solid var(--color-line);
+    margin-top: --spacing(6);
+    padding-top: --spacing(6);
+  }
+  .rw .old {
+    color: var(--color-muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--color-line-strong);
+  }
+  .rw .new {
+    font-weight: 500;
+    margin-top: --spacing(2);
+  }
+  mark {
+    background: var(--color-mark);
+    color: inherit;
+    border-radius: 3px;
+    padding: 1px 2px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .rw .foot {
+    display: flex;
+    gap: --spacing(4);
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: --spacing(3);
+  }
+  .rw .why {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    max-width: 52ch;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: --spacing(2);
+  }
+  .chip {
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-align: left;
+    min-height: 44px;
+    padding: --spacing(2) --spacing(4);
+    border-radius: 22px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    color: var(--color-green);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .chip:hover {
+    background: var(--color-tint);
+  }
+  .ask h3 {
+    font-size: var(--text-md);
+    margin-bottom: --spacing(3);
+  }
+
+  .btn.jump {
+    position: absolute;
+    left: 50%;
+    bottom: --spacing(3);
+    translate: -50% 0;
+    box-shadow: 0 4px 14px oklch(0.25 0.03 165 / 0.22);
+    border-radius: 22px;
+  }
+  .composer {
+    flex: none;
+    border-top: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+  .composer .col {
+    padding-block: --spacing(3);
+  }
+  .field {
+    display: flex;
+    gap: --spacing(2);
+    align-items: flex-end;
+  }
+  textarea {
+    font: inherit;
+    color: inherit;
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    max-height: 160px;
+    resize: none;
+    padding: 11px --spacing(4);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+  }
+  textarea::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+  textarea:disabled {
+    background: var(--color-ground);
+  }
+  .field .btn.icon {
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+    flex: none;
+  }
+  .count {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    text-align: right;
+    margin-top: --spacing(1);
+    font-variant-numeric: tabular-nums;
+  }
+  .hint {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: --spacing(3);
+  }
+  .hint span {
+    display: none;
+  }
+
   @media (width >= 680px) {
+    .pair {
+      grid-template-columns: 1fr 1fr;
+    }
+    .card {
+      padding: --spacing(6);
+    }
+    .verdict {
+      padding: --spacing(8);
+    }
+    .verdict p {
+      font-size: var(--text-xl);
+      line-height: 1.4;
+    }
+    .col {
+      padding-inline: --spacing(6);
+    }
+    .hint span {
+      display: block;
+    }
     .bar {
       gap: --spacing(2);
       padding-inline: --spacing(6);
@@ -355,6 +652,17 @@
       padding: 0 --spacing(2);
       font-size: var(--text-sm);
     }
+  }
+}
+
+@keyframes blink {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
   }
 }
 

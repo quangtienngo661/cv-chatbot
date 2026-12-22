@@ -735,20 +735,20 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
 - `NOTICE_CHANGED` shows the message with a `Read the notice` button; it reloads `/config/public`, opens the notice, and
   `Continue` stores the new list as consent and retries.
 
-- [ ] Tests: `diffWords` on the mockup's first example marks exactly `Built [number]` and `cutting response time from [before] to
+- [x] Tests: `diffWords` on the mockup's first example marks exactly `Built [number]` and `cutting response time from [before] to
       [after].`; on the second `Fixed [number]` and `with a team of [size], reducing failed payments by [percent].`; for
       `Did various tasks.` → `Led the migration of [number] services to Docker` it marks nothing; joined text equals the input
       for 5 pairs including empty strings. Markdown: `![x](https://evil.example/?d=1)` renders no `img`;
       `<b>x</b>` renders no `b` element; `[a](javascript:alert(1))` has no `javascript:` href.
-- [ ] Tests: Enter sends, Shift+Enter inserts a newline, **Enter during IME composition (`isComposing`) does nothing**, spaces only
+- [x] Tests: Enter sends, Shift+Enter inserts a newline, **Enter during IME composition (`isComposing`) does nothing**, spaces only
       sends nothing; the composer is disabled while streaming and Stop replaces Send; Stop keeps the text with
       `Stopped`; Cancel during the review returns to upload; a failed turn shows its message and Retry, and Retry is disabled
       while `retryAfterSeconds` counts down; Retry keeps earlier turns; a chip sends its question; Copy shows `Copied`; the textarea grows to at most
       160 px; a truncated answer shows Continue, and clicking it sends that question; after a newer turn, the older one shows
       neither Retry nor Continue; the upload hint says `about 3 pages` for `maxCvTokens: 3000` and `about 6 pages` for 6000;
       scrolling up shows `New messages` and stops following; completion is announced once in an `aria-live` region.
-- [ ] Run `pnpm dev` and walk through upload → review → chat → Stop → Close at 360 px and 1280 px, comparing with the mockup.
-- [ ] Commit `feat(web): add review cards and streamed chat`. Open the PR for Milestone 5.
+- [x] Run `pnpm dev` and walk through upload → review → chat → Stop → Close at 360 px and 1280 px, comparing with the mockup.
+- [x] Commit `feat(web): add review cards and streamed chat`. Open the PR for Milestone 5.
 
 ## Milestone 6: Prove and package P0 (branch `feat/p0-delivery`)
 
