@@ -61,7 +61,7 @@ export function requestReview(
 /** XHR, because fetch can't report upload progress. */
 export function uploadCv(
   file: File,
-  o: { onProgress(percent: number): void; signal: AbortSignal },
+  o: { onProgress: (percent: number) => void; signal: AbortSignal },
 ): Promise<ParseResponse> {
   return new Promise((resolve, reject) => {
     if (o.signal.aborted) return reject(aborted());

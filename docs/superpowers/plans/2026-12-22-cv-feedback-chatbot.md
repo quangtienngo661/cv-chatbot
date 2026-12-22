@@ -704,15 +704,15 @@ export function checkFile(files: ArrayLike<File>): { ok: true; file: File } | { 
 `checkFile`: no file → `Drop a PDF file.`; more than one → `Choose one file.`; name not ending in `.pdf` (any case, so `CV.PDF` is
 fine) → `CV_NOT_PDF` message; larger than 4 MB → `CV_TOO_LARGE` message (messages from `ERROR_META`).
 
-- [ ] Tests (by role and text): the notice lists `Groq (not retained)` and `Cloudflare Workers AI (not retained or used for training)`
+- [x] Tests (by role and text): the notice lists `Groq (not retained)` and `Cloudflare Workers AI (not retained or used for training)`
       from a mocked `/config/public` and shows no Gemini; choosing a file sends exactly the listed providers as
       `consentedProviders` later; progress shows `Uploading 63%`, then `Reading your CV…`; each API error appears in a
       `role="alert"` under the drop zone; dropping two files and dropping plain text show their messages; Choose file works by
       keyboard; when `/config/public` fails or returns no provider, upload is disabled with a Retry button; Close chat shows
       `Your CV has been deleted` with the notice; Start over returns to the upload screen.
-- [ ] The layout sets the viewport `interactive-widget=resizes-content`. The link `What happens to your CV` sits under the
+- [x] The layout sets the viewport `interactive-widget=resizes-content`. The link `What happens to your CV` sits under the
       composer, as in the mockup.
-- [ ] Commit `feat(web): add upload screen, header and privacy notice`.
+- [x] Commit `feat(web): add upload screen, header and privacy notice`.
 
 ### Task 15: Review cards and chat
 

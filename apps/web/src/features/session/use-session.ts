@@ -93,17 +93,17 @@ export function useSession({ maxHistoryPairs }: { maxHistoryPairs: number }) {
 
   return {
     state,
-    upload(file: File, consented: ProviderId[]) {
+    upload: (file: File, consented: ProviderId[]) => {
       const signal = newRequest();
       apply({ type: 'fileChosen', file: { name: file.name, size: file.size }, consented });
       void process(file, signal);
     },
-    retryReview() {
+    retryReview: () => {
       const signal = newRequest();
       apply({ type: 'reviewRetried' });
       void review(signal);
     },
-    ask(question: string) {
+    ask: (question: string) => {
       const s = current.current;
       if (s.phase !== 'talk') return;
       const history = chatHistory(s.turns, maxHistoryPairs);
@@ -111,7 +111,7 @@ export function useSession({ maxHistoryPairs }: { maxHistoryPairs: number }) {
       apply({ type: 'questionAsked', id, question });
       void answer(id, question, history);
     },
-    retryTurn() {
+    retryTurn: () => {
       const s = current.current;
       const last = s.phase === 'talk' ? s.turns.at(-1) : undefined;
       if (s.phase !== 'talk' || !last) return;
@@ -120,24 +120,24 @@ export function useSession({ maxHistoryPairs }: { maxHistoryPairs: number }) {
       apply({ type: 'turnRetried', id, question: last.question });
       void answer(id, last.question, history);
     },
-    stop() {
+    stop: () => {
       chatRequest.current?.abort();
       apply({ type: 'stopTurn' });
     },
     /** Gives up on the upload or the first review. */
-    cancel() {
+    cancel: () => {
       abortAll();
       apply({ type: 'cancelReview' });
     },
-    startOver() {
+    startOver: () => {
       abortAll();
       apply({ type: 'startOver' });
     },
-    close() {
+    close: () => {
       abortAll();
       apply({ type: 'close' });
     },
-    updateConsent(consented: ProviderId[]) {
+    updateConsent: (consented: ProviderId[]) => {
       apply({ type: 'consentUpdated', consented });
     },
   };
