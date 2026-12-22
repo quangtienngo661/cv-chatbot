@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>CV Feedback (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:oklch(0.962 0.010 165); --surface:oklch(0.995 0.002 165); --tint:oklch(0.925 0.026 165);
+  --ink:oklch(0.25 0.030 165); --muted:oklch(0.45 0.028 165); --line:oklch(0.865 0.018 165); --line-strong:oklch(0.62 0.035 165);
+  --green:oklch(0.36 0.075 165); --green-hover:oklch(0.30 0.066 165); --on-green:oklch(0.985 0.008 165); --on-green-soft:oklch(0.89 0.035 165);
+  --mark:oklch(0.92 0.155 106); --danger:oklch(0.47 0.165 27); --danger-tint:oklch(0.955 0.022 27);
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--s12:48px;
+  --t-sm:.875rem;--t-md:1rem;--t-lg:1.1875rem;--t-xl:1.4375rem;--t-2xl:2rem;
+  --r:10px;--ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{font:400 var(--t-md)/1.6 "Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:var(--ground);caret-color:var(--green);-webkit-font-smoothing:antialiased}
+::selection{background:var(--mark);color:var(--ink)}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+main:focus-visible{outline-offset:-3px}
+header :focus-visible{outline-color:var(--mark)}
+h1,h2,h3{line-height:1.25;font-weight:600;text-wrap:balance}
+p{text-wrap:pretty}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+a{color:var(--green);text-underline-offset:3px}
+
+.app{height:100dvh;display:flex;flex-direction:column}
+header{background:var(--green);color:var(--on-green);flex:none}
+.bar{max-width:1080px;margin:auto;padding:var(--s1) var(--s4);min-height:56px;display:flex;align-items:center;gap:var(--s1)}
+.brand{font-size:var(--t-md);font-weight:600;margin-right:auto;white-space:nowrap}
+
+.btn{font:inherit;font-weight:500;min-height:44px;padding:0 var(--s4);border-radius:var(--r);border:1px solid transparent;background:var(--green);color:var(--on-green);display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--green-hover)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{background:var(--tint);color:var(--muted);cursor:not-allowed;transform:none}
+.btn.line{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
+.btn.line:hover{background:var(--tint)}
+.btn.bare{background:transparent;color:inherit;padding:0 var(--s3)}
+.btn.bare:hover{background:var(--green-hover)}
+.icon{width:44px;padding:0;flex:none}
+
+/* Upload, closed */
+.page{flex:1;overflow-y:auto}
+.start{max-width:1080px;margin:auto;padding:var(--s8) var(--s4) var(--s12);display:grid;gap:var(--s8)}
+.start .title{font-size:var(--t-2xl);letter-spacing:-.02em}
+.lead{margin-top:var(--s3);color:var(--muted);max-width:46ch}
+.notice{border-top:1px solid var(--line);padding-top:var(--s4);font-size:var(--t-sm);max-width:56ch}
+.notice h3{font-size:var(--t-sm);margin-bottom:var(--s1)}
+.notice p+p{margin-top:var(--s2)}
+.notice ul{padding-left:1.2em;margin-top:var(--s1)}
+.drop{background:var(--surface);border:2px dashed var(--line-strong);border-radius:16px;min-height:288px;padding:var(--s6) var(--s4);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:var(--s3);transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{background:var(--tint);border-color:var(--green)}
+.drop>svg{width:36px;height:36px;color:var(--green);stroke-width:1.5}
+.drop strong{font-size:var(--t-lg);font-weight:600}
+.drop small{font-size:var(--t-sm);color:var(--muted)}
+.filebox{width:100%;max-width:380px;text-align:left}
+.filerow{display:flex;gap:var(--s3);align-items:center}
+.filerow b{font-weight:500;display:block;overflow-wrap:anywhere;line-height:1.4}
+.filerow small{display:block}
+progress{appearance:none;width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;margin:var(--s4) 0 var(--s2);display:block;background:var(--tint)}
+progress::-webkit-progress-bar{background:var(--tint)} progress::-webkit-progress-value{background:var(--green);transition:width .2s linear}
+progress::-moz-progress-bar{background:var(--green)}
+.alert{color:var(--danger);background:var(--danger-tint);border-radius:var(--r);padding:var(--s3) var(--s4);margin-top:var(--s3);display:flex;gap:var(--s3);align-items:flex-start}
+.alert svg{margin-top:3px}
+.closed{max-width:600px;margin:auto;padding:var(--s12) var(--s4);display:grid;gap:var(--s6);justify-items:start}
+.closed .title{font-size:var(--t-2xl);letter-spacing:-.02em}
+
+/* Conversation */
+.talkwrap{flex:1;min-height:0;display:flex;flex-direction:column}
+.talk{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.scroll{flex:1;overflow:hidden auto;scrollbar-color:var(--line-strong) transparent}
+.col{max-width:800px;margin:auto;padding:var(--s6) var(--s4)}
+.log{display:grid;gap:var(--s6);overflow-wrap:anywhere}
+.log>*{min-width:0}
+.mine{justify-self:end;max-width:min(85%,56ch);background:var(--tint);border-radius:16px 16px 4px 16px;padding:var(--s3) var(--s4)}
+.bot{max-width:68ch}
+.bot p+p,.bot ul,.bot ul+p{margin-top:var(--s3)} .bot ul{padding-left:1.25em} .bot li+li{margin-top:var(--s1)}
+.tag{font-size:var(--t-sm);color:var(--muted);margin-top:var(--s2);display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
+.wait{display:flex;align-items:center;gap:var(--s3);color:var(--muted)}
+.dots{display:inline-flex;gap:5px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--green);animation:d 1.2s infinite var(--ease)}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes d{0%,60%,100%{opacity:.3}30%{opacity:1}}
+
+.review{display:grid;gap:var(--s4)}
+.verdict{background:var(--green);color:var(--on-green);border-radius:16px;padding:var(--s6)}
+.verdict h2{font-size:var(--t-md);color:var(--on-green-soft);margin-bottom:var(--s2)}
+.verdict p{font-size:var(--t-lg);line-height:1.5}
+.pair{display:grid;gap:var(--s4)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:var(--s6) var(--s4)}
+.card h2{font-size:var(--t-lg);margin-bottom:var(--s4)}
+.card dt{font-weight:600}.card dd{color:var(--muted);margin-bottom:var(--s4)}.card dd:last-child{margin-bottom:0}
+.rw+.rw{border-top:1px solid var(--line);margin-top:var(--s6);padding-top:var(--s6)}
+.rw .old{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line-strong)}
+.rw .new{font-weight:500;margin-top:var(--s2)}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:1px 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.rw .foot{display:flex;gap:var(--s4);align-items:flex-end;justify-content:space-between;margin-top:var(--s3)}
+.rw .why{font-size:var(--t-sm);color:var(--muted);max-width:52ch}
+.row{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chip{font:inherit;font-size:var(--t-sm);font-weight:500;text-align:left;min-height:44px;padding:var(--s2) var(--s4);border-radius:22px;background:var(--surface);border:1px solid var(--line-strong);color:var(--green);cursor:pointer;transition:background .15s}
+.chip:hover{background:var(--tint)}
+.ask h3{font-size:var(--t-md);margin-bottom:var(--s3)}
+
+.jump{position:absolute;left:50%;bottom:var(--s3);translate:-50% 0;box-shadow:0 4px 14px oklch(0.25 0.03 165/.22);border-radius:22px}
+.composer{flex:none;border-top:1px solid var(--line);background:var(--surface)}
+.composer .col{padding-block:var(--s3)}
+.field{display:flex;gap:var(--s2);align-items:flex-end}
+textarea{font:inherit;color:inherit;flex:1;min-width:0;min-height:48px;max-height:160px;resize:none;padding:11px var(--s4);border-radius:var(--r);border:1px solid var(--line-strong);background:var(--surface)}
+textarea::placeholder{color:var(--muted);opacity:1}
+textarea:disabled{background:var(--ground)}
+.field .btn{width:48px;min-height:48px}
+.hint{font-size:var(--t-sm);color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:var(--s3)}
+.hint span{display:none}
+.link{font:inherit;font-size:var(--t-sm);background:none;border:0;color:var(--green);text-decoration:underline;text-underline-offset:3px;min-height:44px;cursor:pointer;padding:0}
+#privacy{margin:auto;max-width:min(520px,calc(100vw - 32px));border:0;border-radius:16px;padding:var(--s6);color:inherit;background:var(--surface);box-shadow:0 12px 48px oklch(0.25 0.03 165/.28)}
+#privacy .notice{border:0;padding:0 0 var(--s4)}
+#privacy::backdrop{background:oklch(0.25 0.03 165/.4)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media (min-width:680px){.pair{grid-template-columns:1fr 1fr}.card{padding:var(--s6)}.verdict{padding:var(--s8)}.verdict p{font-size:var(--t-xl);line-height:1.4}.col{padding-inline:var(--s6)}.bar{gap:var(--s2);padding-inline:var(--s6)}.hint span{display:block}}
+@media (min-width:900px){.start{grid-template-columns:5fr 6fr;gap:var(--s8) 64px;padding:72px var(--s6);align-items:start}.intro{grid-row:1}.start .notice{grid-row:2;grid-column:1}.dropwrap{grid-row:1/3;grid-column:2}.drop{min-height:400px}.start .title{font-size:2.5rem}}
+@media (max-width:420px){.btn.bare{padding:0 var(--s2);font-size:var(--t-sm)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{header,.composer,.jump,.ask,.mine,.noprint{display:none!important}.app,.scroll,.talk{height:auto;overflow:visible;display:block}body{background:#fff}.verdict{background:none;color:inherit;border:1px solid var(--line)}.verdict h2{color:inherit}}
+</style>
+</head>
+<body>
+<svg style="display:none"><defs>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h4"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V5a1 1 0 0 1 1-1h10v1"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M12 20V5m-6 6 6-6 6 6"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+</defs></svg>
+
+<template id="noticeT"><div class="notice">
+  <h3>What happens to your CV</h3>
+  <p>Your CV stays only in this browser tab. Our server does not store it. Closing the tab, Start over or Close chat deletes it.</p>
+  <p>To review it, the text is sent to:</p>
+  <ul><li>Groq (not retained)</li><li>Cloudflare Workers AI (not retained or used for training)</li></ul>
+</div></template>
+
+<div class="app">
+  <header><div class="bar">
+    <h1 class="brand">CV Feedback</h1>
+    <button class="btn bare live" id="over">Start over</button>
+    <button class="btn bare live" id="close">Close chat</button>
+  </div></header>
+
+  <main class="page" id="vStart" tabindex="0"><div class="start">
+    <div class="intro"><h2 class="title">Get feedback on your CV</h2>
+      <p class="lead">You get a verdict, three strengths, three fixes and rewritten bullet points. Then you can ask questions.</p></div>
+    <div class="dropwrap">
+      <div class="drop" id="drop">
+        <svg><use href="#i-up"/></svg>
+        <div id="dIdle" style="display:contents"><strong>Drop your CV here</strong><button class="btn" id="pick">Choose file</button><small>PDF, up to 4 MB and about 3 pages</small></div>
+        <div class="filebox" id="dBusy" hidden><div class="filerow"><div><b>Nguyen-Minh-Anh-CV.pdf</b><small>182 KB</small></div></div>
+          <progress id="prog" max="100" value="63" aria-label="Upload progress"></progress><small id="progT" role="status">Uploading 63%</small></div>
+      </div>
+      <div class="alert" id="upErr" role="alert" hidden><svg><use href="#i-warn"/></svg><span>This PDF only contains images, so we can't read the text. Export your CV again from Word or Google Docs.</span></div>
+    </div>
+    <div data-notice></div>
+  </div></main>
+
+  <main class="talkwrap" id="vTalk" hidden><div class="talk">
+    <div class="scroll" id="scroll" tabindex="0" role="region" aria-label="Conversation"><div class="col"><div class="log" id="log"></div></div></div>
+    <button class="btn jump" id="jump" hidden><svg><use href="#i-down"/></svg>New messages</button>
+  </div>
+  <form class="composer" id="composer" hidden><div class="col">
+    <div class="field"><label class="sr" for="q">Your question</label>
+      <textarea id="q" rows="1" maxlength="1000" placeholder="Ask about your CV"></textarea>
+      <button class="btn icon" id="send" aria-label="Send"><svg><use href="#i-send"/></svg></button>
+      <button class="btn icon" id="stop" type="button" aria-label="Stop" hidden><svg><use href="#i-stop"/></svg></button></div>
+    <div class="hint"><span>Enter to send, Shift+Enter for a new line</span><button type="button" class="link" id="priv">What happens to your CV</button></div>
+  </div></form></main>
+
+  <main class="page" id="vClosed" tabindex="0" hidden><div class="closed">
+    <h2 class="title">Your CV has been deleted</h2>
+    <p>The CV, the review and the conversation are gone from this tab.</p>
+    <button class="btn" id="again">Review another CV</button>
+    <div data-notice></div>
+  </div></main>
+</div>
+<dialog id="privacy" aria-label="What happens to your CV"><div data-notice></div><form method="dialog"><button class="btn">Got it</button></form></dialog>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<script>
+const $=id=>document.getElementById(id), log=$('log'), sc=$('scroll');
+const el=(html)=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
+document.querySelectorAll('[data-notice]').forEach(n=>n.replaceWith($('noticeT').content.cloneNode(true)));
+
+// Sample content (fictional CV)
+const R={verdict:"A solid junior backend CV with relevant projects. It lists duties more than results, so a recruiter can't tell how much you achieved.",
+ strengths:[["Relevant projects","Two of your three projects use the same stack as most backend job posts."],["Clear structure","Sections are in the expected order and easy to scan."],["Consistent internship story","Your internship tasks grow from bug fixes to owning a feature."]],
+ fixes:[["Add results to your bullets","Only one of nine bullets has a number. Say what changed because of your work."],["Shorten the skills list","24 skills hide the five you know well. Keep the ones your projects prove."],["Move education down","Your internship says more than your coursework. Put it first."]],
+ rewrites:[["Responsible for developing REST APIs for the order management system.","Built [number] REST APIs for the order management system, cutting response time from [before] to [after].","Starts with what you did and leaves room for the result. Replace the brackets with your real numbers."],
+ ["Worked with the team to fix bugs in the payment module.","Fixed [number] bugs in the payment module with a team of [size], reducing failed payments by [percent].","Shows your share of the work and why it mattered."]],
+ ask:["Which bullet should I fix first?","How do I find numbers for my results?","What should my skills section keep?"]};
+const ANSWER=["Start with the **REST API** bullet. It is your strongest work, and right now it reads like a job description.","Three ways to find a number for it:","- Count the endpoints in the repository.","- Compare response times in your old monitoring screenshots or pull requests.","- Ask your former mentor how many orders the system handled each day.","If you can't confirm a number, describe the scope instead, for example “used by the whole warehouse team”."];
+
+// Word diff (LCS): returns the improved text with new words marked
+function diff(a,b){const A=a.split(' '),B=b.split(' '),n=w=>w.toLowerCase().replace(/[.,]/g,'');
+ const L=Array.from({length:A.length+1},()=>Array(B.length+1).fill(0));
+ for(let i=A.length-1;i>=0;i--)for(let j=B.length-1;j>=0;j--)L[i][j]=n(A[i])===n(B[j])?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ let i=0,j=0,run=[],out=[];const flush=()=>{if(run.length)out.push('<mark>'+run.join(' ')+'</mark>');run=[]};
+ while(j<B.length){if(i<A.length&&n(A[i])===n(B[j])){flush();out.push(B[j]);i++;j++}else if(i<A.length&&L[i+1][j]>=L[i][j+1])i++;else run.push(B[j++])}
+ flush();return out.join(' ')}
+
+const dl=x=>x.map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('');
+const reviewEl=()=>el(`<section class="review" aria-label="CV review">
+ <div class="verdict"><h2>Verdict</h2><p>${R.verdict}</p></div>
+ <div class="pair"><div class="card"><h2>Strengths</h2><dl>${dl(R.strengths)}</dl></div><div class="card"><h2>What to fix</h2><dl>${dl(R.fixes)}</dl></div></div>
+ <div class="card"><h2>Rewritten bullets</h2>${R.rewrites.map(([o,n,w])=>`<div class="rw"><p class="old"><span class="sr">Before: </span>${o}</p><p class="new"><span class="sr">After: </span>${diff(o,n)}</p><div class="foot"><p class="why">${w}</p><button class="btn line noprint" data-copy="${n}"><svg><use href="#i-copy"/></svg><span>Copy</span></button></div></div>`).join('')}</div>
+ <div class="row noprint"><button class="btn line" data-md><svg><use href="#i-save"/></svg>Download .md</button><button class="btn line" data-pdf><svg><use href="#i-file"/></svg>Save as PDF</button></div></section>`);
+const askEl=()=>el(`<div class="ask"><h3>Ask a follow-up</h3><div class="row">${R.ask.map(q=>`<button class="chip">${q}</button>`).join('')}</div></div>`);
+const mine=t=>{const m=el('<div class="mine"></div>');m.textContent=t;return m};
+const waitEl=(t,cancel)=>el(`<div class="wait" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${t}</span>${cancel?'<button class="btn line" data-cancel>Cancel</button>':''}</div>`);
+const md=ls=>{let h='',u=false;for(const l of ls){const t=l.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');if(l.startsWith('- ')){if(!u)h+='<ul>';u=true;h+=`<li>${t.slice(2)}</li>`}else{if(u)h+='</ul>';u=false;h+=`<p>${t}</p>`}}return h+(u?'</ul>':'')};
+
+let timers=[],near=true,streaming=null;
+const later=(f,ms)=>timers.push(setTimeout(f,ms)), clear=()=>{timers.forEach(clearTimeout);timers=[];streaming=null};
+const bottom=(force)=>{if(force||near)sc.scrollTop=sc.scrollHeight;else $('jump').hidden=false};
+sc.onscroll=()=>{near=sc.scrollHeight-sc.scrollTop-sc.clientHeight<80;if(near)$('jump').hidden=true};
+let pin=false;new ResizeObserver(()=>{if(pin&&near)sc.scrollTop=sc.scrollHeight}).observe(log);
+$('jump').onclick=()=>{near=true;bottom(true);$('jump').hidden=true};
+
+function view(v){$('vStart').hidden=v!=='start';$('vTalk').hidden=v!=='talk';$('composer').hidden=v!=='talk';$('vClosed').hidden=v!=='closed';document.querySelectorAll('.live').forEach(b=>b.hidden=v!=='talk')}
+function busy(b){$('q').disabled=b;$('send').hidden=b;$('stop').hidden=!b}
+function drop(s){$('dIdle').style.display=s==='idle'?'contents':'none';$('dBusy').hidden=s==='idle';$('upErr').hidden=true}
+function setProg(p){$('prog').value=p;$('progT').textContent=p<100?`Uploading ${p}%`:'Reading your CV…'}
+function base(){log.replaceChildren(mine('Nguyen-Minh-Anh-CV.pdf, 2 pages'),reviewEl(),askEl());busy(false)}
+
+function stream(q){log.querySelector('.ask')?.remove();const m=mine(q),w=waitEl('Writing a reply');log.append(m,w);busy(true);near=true;bottom(true);
+ const words=ANSWER.join('\n').split(/(?<=\s)/);let i=0;const b=el('<div class="bot"></div>');
+ const end=(tag)=>{streaming=null;busy(false);w.remove();if(tag){b.isConnected||log.append(b);b.append(el(`<div class="tag">${tag}</div>`))}else $('live').textContent='Reply complete';bottom();$('q').focus({preventScroll:true})};
+ streaming=()=>{clear();end('Stopped')};
+ later(function tick(){if(!i){w.remove();log.append(b)}i+=2;b.innerHTML=md(words.slice(0,i).join('').split('\n').filter(Boolean));bottom();i<words.length?later(tick,60):end()},1100)}
+function errorTurn(){log.querySelector('.ask')?.remove();const e=el('<div class="bot"><div class="alert" role="alert" style="margin:0"><svg><use href="#i-warn"/></svg><span>The AI services are busy. You can retry in <b id="sec">20</b> seconds.</span></div><div class="tag"><button class="btn line" id="retry" disabled>Retry</button></div></div>');
+ const m=mine('What should my skills section keep?');log.append(m,e);let s=20;const t=()=>{s--;if(s<=0){e.querySelector('span').textContent='The AI services were busy. Try again now.';e.querySelector('#retry').disabled=false}else{e.querySelector('#sec').textContent=s;later(t,1000)}};later(t,1000);
+ e.querySelector('#retry').onclick=()=>{m.remove();e.remove();stream(m.textContent)}}
+function done(q){log.querySelector('.ask')?.remove();log.append(mine(q),el(`<div class="bot">${md(ANSWER)}</div>`))}
+
+const S={
+ upload(){view('start');drop('idle')},
+ 'upload-error'(){view('start');drop('idle');$('upErr').hidden=false},
+ uploading(){view('start');drop('busy');setProg(63)},
+ waiting(){view('talk');busy(true);$('stop').hidden=true;$('send').hidden=false;$('send').disabled=true;log.replaceChildren(mine('Nguyen-Minh-Anh-CV.pdf, 2 pages'),waitEl('Reviewing your CV',true))},
+ review(){view('talk');base();sc.scrollTop=0},
+ streaming(){view('talk');base();stream(R.ask[0])},
+ error(){view('talk');base();done(R.ask[1]);errorTurn();bottom(true);pin=true},
+ interrupted(){view('talk');base();log.querySelector('.ask').remove();log.append(mine(R.ask[0]));const b=el(`<div class="bot">${md(ANSWER.slice(0,3))}<div class="tag"><span>Interrupted. The connection dropped.</span><button class="btn line">Retry</button></div></div>`);b.querySelector('button').onclick=()=>{const m=b.previousElementSibling;b.remove();m.remove();stream(m.textContent)};log.append(b);bottom(true);pin=true},
+ closed(){log.replaceChildren();view('closed')}
+};
+function go(s){clear();pin=false;$('send').disabled=false;$('jump').hidden=true;near=true;S[s]?S[s]():S.upload()}
+function demo(){clear();view('start');drop('busy');let p=0;(function t(){p=Math.min(100,p+9);setProg(p);p<100?later(t,110):later(()=>{go('waiting');later(()=>go('review'),2600)},900)})()}
+
+$('pick').onclick=demo;$('again').onclick=$('over').onclick=()=>go('upload');$('close').onclick=()=>go('closed');
+const d=$('drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');demo()};
+$('priv').onclick=()=>$('privacy').showModal();$('stop').onclick=()=>streaming?.();
+$('composer').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(!t)return;$('q').value='';$('q').style.height='';stream(t)};
+$('q').oninput=e=>{e.target.style.height='';e.target.style.height=e.target.scrollHeight+2+'px'};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('composer').requestSubmit()}};
+log.onclick=e=>{const c=e.target.closest('button');if(!c)return;if(c.matches('.chip'))stream(c.textContent);
+ if(c.matches('[data-cancel]'))go('upload');if(c.matches('[data-pdf]'))print();
+ if(c.matches('[data-copy]')){navigator.clipboard?.writeText(c.dataset.copy).catch(()=>{});c.querySelector('span').textContent='Copied';c.querySelector('use').setAttribute('href','#i-ok');$('live').textContent='Copied';setTimeout(()=>{c.querySelector('span').textContent='Copy';c.querySelector('use').setAttribute('href','#i-copy')},1800)}
+ if(c.matches('[data-md]')){const t=`# CV review\n\n## Verdict\n${R.verdict}\n\n## Strengths\n${R.strengths.map(x=>`- **${x[0]}**: ${x[1]}`).join('\n')}\n\n## What to fix\n${R.fixes.map(x=>`- **${x[0]}**: ${x[1]}`).join('\n')}\n\n## Rewritten bullets\n${R.rewrites.map(x=>`- Before: ${x[0]}\n  After: ${x[1]}`).join('\n')}\n`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown'}));a.download='cv-review.md';a.click()}};
+addEventListener('hashchange',()=>go(location.hash.slice(1)));go(location.hash.slice(1)||'upload');
+</script>
+</body></html>

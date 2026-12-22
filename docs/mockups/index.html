@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mockup: CV Feedback</title>
+<style>
+*{box-sizing:border-box;margin:0}body{height:100vh;display:flex;flex-direction:column;font:15px/1.4 system-ui,sans-serif;background:#d9dddb;color:#1c2421}
+nav{display:flex;flex-wrap:wrap;gap:8px 24px;padding:10px 16px;background:#fff;border-bottom:1px solid #b9c1bd;align-items:center}
+label{display:flex;gap:8px;align-items:center}select{font:inherit;min-height:36px;padding:0 8px}p{color:#4d5a55}
+div{flex:1;min-height:0;display:flex;justify-content:center;padding:0}iframe{border:0;width:100%;height:100%;background:#fff}
+div.phone{padding:16px}div.phone iframe{max-height:760px;box-shadow:0 6px 24px #0003}
+</style></head><body>
+<nav><label>Màn hình <select id="s">
+<option value="upload">1. Tải CV lên</option><option value="upload-error">2. Lỗi tệp</option><option value="uploading">3. Đang tải lên</option><option value="waiting">4. Đang chờ review</option><option value="review">5. Kết quả review</option><option value="streaming">6. Chat đang trả lời</option><option value="error">7. Lỗi AI, có Retry</option><option value="interrupted">8. Trả lời bị ngắt</option><option value="closed">9. Đã đóng chat</option></select></label>
+<label>Bề rộng <select id="w"><option value="100%">Desktop</option><option value="768px">Tablet 768</option><option value="360px">Điện thoại 360</option></select></label>
+<p>CV mẫu là dữ liệu giả. Có thể bấm thử ngay trong khung.</p></nav>
+<div id="b"><iframe id="f" src="app.html#upload" title="Mockup"></iframe></div>
+<script>const g=i=>document.getElementById(i);g('s').onchange=e=>g('f').src='app.html?'+Date.now()+'#'+e.target.value;g('w').onchange=e=>{g('f').style.width=e.target.value;g('b').className=e.target.value==='360px'?'phone':''}</script>
+</body></html>
