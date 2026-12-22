@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+.next/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Environment files: only the example is committed
+.env
+.env.*
+!.env.example
+
+# Local-only documents (never pushed)
+docs-vi/
+docs/handoff/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
