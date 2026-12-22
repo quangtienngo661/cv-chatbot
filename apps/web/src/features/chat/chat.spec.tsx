@@ -71,6 +71,13 @@ describe('review', () => {
     expect([...document.querySelectorAll('mark')].map((m) => m.textContent)).toContain('Built [number]');
   });
 
+  it('says when the bullet could not be copied', async () => {
+    const user = await openReview();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+    await user.click(screen.getAllByRole('button', { name: 'Copy' })[0]!);
+    expect(button("Couldn't copy")).toBeTruthy();
+  });
+
   it('copies the improved bullet as plain text', async () => {
     const user = await openReview();
     const write = vi.spyOn(navigator.clipboard, 'writeText');
@@ -233,12 +240,29 @@ describe('conversation', () => {
     answers(failure('RATE_LIMITED', 3));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await user.type(box(), 'Why?{Enter}');
+    // The countdown is outside the alert, which would otherwise be read out every second.
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toBe(`${ERROR_META.RATE_LIMITED.message} You can retry in 3 seconds.`);
+    const shown = () => alert.parentElement!.textContent;
+    expect(alert.textContent).toBe(ERROR_META.RATE_LIMITED.message);
+    expect(shown()).toBe(`${ERROR_META.RATE_LIMITED.message} You can retry in 3 seconds.`);
     expect(button('Retry').disabled).toBe(true);
     await act(() => vi.advanceTimersByTimeAsync(3000));
-    expect(alert.textContent).toBe(ERROR_META.RATE_LIMITED.message);
+    expect(shown()).toBe(ERROR_META.RATE_LIMITED.message);
     expect(button('Retry').disabled).toBe(false);
+  });
+
+  it.each([
+    [119, '119 seconds'],
+    [121, '3 minutes'],
+    [7199, '120 minutes'],
+    [50745, '15 hours'],
+  ])('says a wait of %i seconds as %s', async (seconds, words) => {
+    const user = await openReview();
+    answers(failure('QUOTA_EXHAUSTED', seconds));
+    await user.type(box(), 'Why?{Enter}');
+    expect(screen.getByRole('alert').parentElement!.textContent).toBe(
+      `${ERROR_META.QUOTA_EXHAUSTED.message} You can retry in ${words}.`,
+    );
   });
 
   it('keeps the earlier turns when retrying a failed one', async () => {
@@ -324,5 +348,25 @@ describe('what the server decides', () => {
       question: 'Why?',
       consentedProviders: ['gemini'],
     });
+  });
+});
+
+describe('when a browser or a service misbehaves', () => {
+  it('says so when the changed notice cannot be loaded', async () => {
+    const user = await openReview();
+    answers(failure('NOTICE_CHANGED'));
+    await user.type(box(), 'Why?{Enter}');
+    vi.mocked(getPublicConfig).mockRejectedValue(new ApiClientError(detail('STREAM_INTERRUPTED')));
+    await user.click(button('Read the notice'));
+    expect(await screen.findByText(ERROR_META.ALL_PROVIDERS_FAILED.message)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('does not send on the Enter that ends a composed word, as Safari reports it', async () => {
+    const user = await openReview();
+    await user.type(box(), 'xin chào');
+    fireEvent.keyDown(box(), { key: 'Enter', keyCode: 229 });
+    expect(streamChat).not.toHaveBeenCalled();
+    expect(box().value).toBe('xin chào');
   });
 });

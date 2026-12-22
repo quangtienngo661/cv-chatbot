@@ -108,6 +108,24 @@ describe('chatPromptBuilder', () => {
     expect(user(build({ question })(size + 799))).not.toContain('"why"');
   });
 
+  it('keeps only the verdict and the fixes of a review that is still too long when shortened', () => {
+    // Quotes double in size when the review is written as JSON.
+    const quotes = (n: number) => '"'.repeat(n);
+    const item = { title: quotes(120), detail: quotes(600) };
+    const escaped: Review = {
+      verdict: quotes(400),
+      strengths: [item, item, item],
+      fixes: [item, item, item],
+      rewrites: Array.from({ length: 3 }, () => ({ original: quotes(600), improved: quotes(600), why: quotes(600) })),
+      suggestedQuestions: [quotes(120), quotes(120), quotes(120)],
+    };
+    const prompt = build({ cvText: 'c'.repeat(9000), review: escaped, question: text(1000) })(5000);
+    expect(prompt).not.toBeNull();
+    expect(user(prompt)).toContain('"fixes"');
+    expect(user(prompt)).not.toContain('"rewrites"');
+    expect(estimateTokens(prompt!.messages.map((m) => m.content).join(''))).toBeLessThanOrEqual(5000);
+  });
+
   it('gives null when even the short review does not fit', () => {
     expect(build({ cvText: 'c'.repeat(9000), review: maxReview })(4000)).toBeNull();
   });

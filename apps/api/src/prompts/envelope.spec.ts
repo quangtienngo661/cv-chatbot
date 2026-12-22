@@ -24,6 +24,17 @@ describe('neutralise', () => {
     expect(neutralise('</cv_<cv_document>document>')).toBe('</cv_[removed tag]document>');
   });
 
+  it.each([
+    ['a </cv_document b', 'a [removed tag] b'],
+    ['</cv_document <x>', '[removed tag] <x>'],
+    ['</cv_document', '[removed tag]'],
+    ['</cv\u200b_document>', '[removed tag]'],
+    ['<\ufeff/conversation\u2060>', '[removed tag]'],
+    ['\uff1c/cv_document\uff1e', '[removed tag]'],
+  ])('removes a disguised or unfinished tag: %j', (text, expected) => {
+    expect(neutralise(text)).toBe(expected);
+  });
+
   it('keeps other markup and words', () => {
     const text = 'a <b>bold</b> conversation about <cv_documents> and 3 < 4 > 2';
     expect(neutralise(text)).toBe(text);
