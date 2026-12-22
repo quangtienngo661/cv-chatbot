@@ -10,12 +10,14 @@ const PARSE_TIMEOUT_MS = 10_000;
 /** Removes control characters (keeping newline and tab), trailing spaces and runs of blank lines. */
 export function normaliseText(raw: string): string {
   // Matching control characters is the point here.
-  return raw
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
-    .replace(/[ \t]+$/gm, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  return (
+    raw
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
+      .replace(/[ \t]+$/gm, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  );
 }
 
 /** Turns an uploaded file into CV text. Everything stays in memory; nothing is written or logged. */
