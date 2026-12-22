@@ -75,6 +75,13 @@ describe('finalError', () => {
     ]);
   });
 
+  it('gives no wait when the only block is a spent quota and another provider can be tried', () => {
+    expect(error({ blocked: [['groq', quota(50_000_000)]], attempts: ['server_error'] })).toEqual([
+      'ALL_PROVIDERS_FAILED',
+      undefined,
+    ]);
+  });
+
   it('ignores blocks of providers outside the chain', () => {
     expect(error({ chain: ['groq'], blocked: [['cloudflare', rate(5000)]], attempts: ['server_error'] })).toEqual([
       'ALL_PROVIDERS_FAILED',
