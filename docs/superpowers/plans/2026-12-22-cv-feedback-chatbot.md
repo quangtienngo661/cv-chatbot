@@ -124,7 +124,7 @@ App Router, `src/`), `packages/shared/*`, `.github/workflows/ci.yml`; test `apps
       excludes `test/db/**`.
 - [x] In a **fresh clone** (no `dist/`, no `next-env.d.ts`) run `pnpm install && pnpm lint && pnpm typecheck && pnpm test &&
       pnpm build`: all exit 0.
-- [ ] Commit `chore(repo): scaffold workspace, apps and ci`. Push, open the PR, wait for green, merge.
+- [x] Commit `chore(repo): scaffold workspace, apps and ci`. Push, open the PR, wait for green, merge.
 
 ## Milestone 2: Contracts, CV parsing, security (branch `feat/api-core`)
 
@@ -196,13 +196,13 @@ export const ChatEventSchema       // discriminated by `event`: meta | delta | d
 | `NOT_FOUND` | 404 | no | This address doesn't exist. |
 | `INTERNAL_ERROR` | 500 | no | Something went wrong on our side. |
 
-- [ ] Tests: `estimateTokens('')` is 0, `'abcd'` is 2; with
+- [x] Tests: `estimateTokens('')` is 0, `'abcd'` is 2; with
       `{ maxCvTokens: 3000, maxHistoryPairs: 4 }`, `CvTextSchema` accepts 200 and 9000 characters, rejects 199 and 9001; with
       `maxCvTokens: 6000` it accepts 18000;
       `ReviewSchema` rejects 2 strengths, 4 rewrites, an extra key and a `detail` of 601 characters; `ChatRequestSchema` rejects a history starting with
       `assistant`, two `user` in a row, 10 messages, a question of 1001 characters and one of only spaces;
       `consentedProviders` rejects `[]`, `['openai']` and a duplicate.
-- [ ] Commit `feat(shared): add contracts, limits and error codes`.
+- [x] Commit `feat(shared): add contracts, limits and error codes`.
 
 ### Task 3: API bootstrap, config and errors
 
@@ -259,22 +259,22 @@ export const TUNING = {
 } as const
 ```
 
-- [ ] Tests: `loadEnv` throws when `AI_STUB=1` with `NODE_ENV=production`, and the message contains `AI_STUB`; it throws
+- [x] Tests: `loadEnv` throws when `AI_STUB=1` with `NODE_ENV=production`, and the message contains `AI_STUB`; it throws
       naming `PROXY_SHARED_SECRET` when absent; `GROQ_API_KEY=''` gives `undefined`. A thrown `ApiError('RATE_LIMITED', 12)`
       gives status 503 and body `{ error: { code: 'RATE_LIMITED', message: …, retryable: true, retryAfterSeconds: 12 } }`.
       An unknown `Error('secret detail')` gives 500 `INTERNAL_ERROR`, and neither the body nor the captured log contains
       `secret detail` (log the error class and request id only). Every response has `cache-control: no-store`.
       `GET /health` gives 200 `{ status: 'ok', db: 'disabled' }`.
-- [ ] The filter also maps framework errors, never copying their message: 413 on `/cv/parse` → `CV_TOO_LARGE`; other 413 and
+- [x] The filter also maps framework errors, never copying their message: 413 on `/cv/parse` → `CV_TOO_LARGE`; other 413 and
       400 → `VALIDATION_FAILED`; 404 → `NOT_FOUND`; 429 → `TOO_MANY_REQUESTS`. Tests: malformed JSON → 400; an unknown route → 404
       `NOT_FOUND`; a 600 kB JSON body → `VALIDATION_FAILED`.
-- [ ] Tests for `loadAiLimits`: nothing set → the defaults; `GROQ_MAX_OUTPUT_TOKENS=4000` changes only Groq;
+- [x] Tests for `loadAiLimits`: nothing set → the defaults; `GROQ_MAX_OUTPUT_TOKENS=4000` changes only Groq;
       `GROQ_DAILY_REQUESTS=unlimited` → `null`; `299`, `abc` and `-1` throw naming the variable; `CV_MAX_TOKENS=6000` with default
       input limits throws, and with `GROQ_MAX_INPUT_TOKENS=8000` it passes.
-- [ ] `pnpm dev` in a fresh clone starts, and `http://localhost:3001/health` answers.
-- [ ] `createApp` sets `helmet`, disables `x-powered-by`, sets the JSON limit to 512 kB (room for the largest
+- [x] `pnpm dev` in a fresh clone starts, and `http://localhost:3001/health` answers.
+- [x] `createApp` sets `helmet`, disables `x-powered-by`, sets the JSON limit to 512 kB (room for the largest
       configurable CV and history), registers the filter.
-- [ ] Commit `feat(api): add config, error format and health check`.
+- [x] Commit `feat(api): add config, error format and health check`.
 
 ### Task 4: Shared secret and throttling
 
@@ -283,14 +283,14 @@ export const TUNING = {
 **Interfaces — produces** `@Public()` (skips the secret check), global `OriginSecretGuard` (header `x-origin-secret`) and
 `ClientThrottlerGuard`, registered in that order so the IP header is read only after the secret passed.
 
-- [ ] Compare SHA-256 digests of both values with `timingSafeEqual`, so length differences don't throw.
-- [ ] `getTracker` returns `x-client-ip`, or `'unknown'`. Throttled → `ApiError('TOO_MANY_REQUESTS', secondsUntilReset)`.
-- [ ] Limits with `@Throttle`: `/cv/parse` 20/h, `/review` 10/h, `/chat` 60/h, `/admin/login` 5 per 15 min; default 300/h. `/health` has
+- [x] Compare SHA-256 digests of both values with `timingSafeEqual`, so length differences don't throw.
+- [x] `getTracker` returns `x-client-ip`, or `'unknown'`. Throttled → `ApiError('TOO_MANY_REQUESTS', secondsUntilReset)`.
+- [x] Limits with `@Throttle`: `/cv/parse` 20/h, `/review` 10/h, `/chat` 60/h, `/admin/login` 5 per 15 min; default 300/h. `/health` has
       `@SkipThrottle()`, because container healthchecks call it all day.
-- [ ] Tests: no secret → 403 `FORBIDDEN`; wrong secret of another length → 403; `/health` without secret → 200, also on the 301st call; on a test
+- [x] Tests: no secret → 403 `FORBIDDEN`; wrong secret of another length → 403; `/health` without secret → 200, also on the 301st call; on a test
       route limited to 2, the third call from ip `1.1.1.1` → 429 with `retryAfterSeconds` ≥ 1 while `2.2.2.2` still gets
       200; a changed `x-forwarded-for` with the same `x-client-ip` does not reset the limit.
-- [ ] Commit `feat(api): require the proxy secret and throttle by client ip`.
+- [x] Commit `feat(api): require the proxy secret and throttle by client ip`.
 
 ### Task 5: CV parsing
 
@@ -311,14 +311,14 @@ export function makePdf(o: { pages?: number; text?: string }): Promise<Buffer>  
 service, so exactly 4 MB is accepted. Check order: size → `%PDF` at byte 0 → open (any throw → `CV_UNREADABLE`) → pages →
 text → no text → too short → too long. Open and text together have 10 s.
 
-- [ ] Tests, one per row of spec §5 with the exact code: a PNG header named `cv.pdf` → `CV_NOT_PDF`; exactly 4 MB of non-PDF
+- [x] Tests, one per row of spec §5 with the exact code: a PNG header named `cv.pdf` → `CV_NOT_PDF`; exactly 4 MB of non-PDF
       bytes → `CV_NOT_PDF`, one byte more → `CV_TOO_LARGE`, 5 MB → `CV_TOO_LARGE` (Multer rejects this one itself); `%PDF-1.7` plus random bytes → `CV_UNREADABLE`; a parser that
       never resolves → `CV_UNREADABLE` after 10 s (fake timers); blank page → `CV_NO_TEXT`; 199 characters →
       `CV_TOO_SHORT`; 200 → 200; 11 pages → `CV_TOO_LONG`, and `text()` was not called; 9001 characters →
       `CV_TOO_LONG`; no file → `VALIDATION_FAILED`. The exact character counts use a fake `PdfParser`, not a real PDF.
-- [ ] Tests for `normaliseText`: `'a\u0000b'` → `'ab'`; `'a  \n\n\n\nb'` → `'a\n\nb'`; `'Kỹ sư\tphần mềm'` unchanged.
-- [ ] Success: a 2-page PDF returns `pages: 2` and `estimatedTokens === Math.ceil(text.length / 3)`.
-- [ ] Commit `feat(cv): parse and validate uploaded pdfs in memory`. Open the PR for Milestone 2.
+- [x] Tests for `normaliseText`: `'a\u0000b'` → `'ab'`; `'a  \n\n\n\nb'` → `'a\n\nb'`; `'Kỹ sư\tphần mềm'` unchanged.
+- [x] Success: a 2-page PDF returns `pages: 2` and `estimatedTokens === Math.ceil(text.length / 3)`.
+- [x] Commit `feat(cv): parse and validate uploaded pdfs in memory`. Open the PR for Milestone 2.
 
 ## Milestone 3: Prompts and AI gateway (branch `feat/ai-gateway`)
 
