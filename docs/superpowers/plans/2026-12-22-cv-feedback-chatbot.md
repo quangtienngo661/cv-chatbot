@@ -910,9 +910,9 @@ export function verifySession(cookie: string, secret: string, now: number): { su
 ### Task 26: Gemini adapter
 
 - Build the adapter with the model chosen in Task 8 (check that the id is still current). Stays disabled by default.
-- [ ] Tests: base URL and body; enabling it in settings adds it to `/config/public`, and an older `consentedProviders` list never
+- [x] Tests: base URL and body; enabling it in settings adds it to `/config/public`, and an older `consentedProviders` list never
       reaches it.
-- [ ] Commit `feat(ai): add the gemini adapter`.
+- [x] Commit `feat(ai): add the gemini adapter`.
 
 ### Task 27: Full E2E journey and backup
 

@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DEFAULT_SETTINGS } from '../../src/provider-settings/settings-source.js';
 import type { CallOutcome } from '../../src/generated/prisma/client.js';
 import { ADMIN_ENV, admin } from '../admin.helpers.js';
+import { SAMPLE_CV } from '../fixtures/pdf.js';
 import { captureLogs, SECRET, startApp } from '../helpers.js';
 import { startDatabase, type TestDatabase } from './database.spec-helper.js';
 
@@ -158,4 +160,26 @@ it('lists the newest calls first, as many as asked for', async () => {
       'ttftMs',
     ].sort(),
   );
+});
+
+it('offers Gemini once it is enabled, and never to someone who consented before that', async () => {
+  const providers = DEFAULT_SETTINGS.map((s) => ({ ...s, enabled: true }));
+  expect((await admin(app).put('/admin/providers').send({ providers })).status).toBe(200);
+  expect(await publicProviders()).toEqual(['groq', 'cloudflare', 'gemini']);
+
+  const review = (consentedProviders: string[]) =>
+    request(app.getHttpServer())
+      .post('/review')
+      .set('x-origin-secret', SECRET)
+      .set('x-client-ip', randomUUID())
+      .set('idempotency-key', randomUUID())
+      // Both services that the older notice named are down.
+      .send({ cvText: `${SAMPLE_CV}\n[[stub:groq=503]] [[stub:cloudflare=503]]`, consentedProviders });
+  const sentToGemini = () => database.db.aiCall.count({ where: { provider: 'gemini' } });
+
+  const refused = await review(['groq', 'cloudflare']);
+  expect((refused.body as { error: { code: string } }).error.code).toBe('ALL_PROVIDERS_FAILED');
+  expect(await sentToGemini()).toBe(0);
+  expect((await review(['groq', 'cloudflare', 'gemini'])).status).toBe(200);
+  expect(await sentToGemini()).toBe(1);
 });
