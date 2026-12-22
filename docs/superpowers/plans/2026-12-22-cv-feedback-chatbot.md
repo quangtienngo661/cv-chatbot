@@ -903,9 +903,9 @@ export function verifySession(cookie: string, secret: string, now: number): { su
 
 - `toMarkdown(review): string` in `features/review/export-markdown.ts`; buttons `Download .md` (file `cv-review.md`) and
   `Save as PDF` (`window.print()` with a print stylesheet that shows only the review).
-- [ ] Tests: the exact Markdown for the fixture review; a title containing `#` or `|` stays literal; Playwright with
+- [x] Tests: the exact Markdown for the fixture review; a title containing `#` or `|` stays literal; Playwright with
       `emulateMedia({ media: 'print' })`: the composer and header are hidden, the verdict is visible.
-- [ ] Commit `feat(review): export as markdown and pdf`.
+- [x] Commit `feat(review): export as markdown and pdf`.
 
 ### Task 26: Gemini adapter
 

@@ -6,9 +6,7 @@ import { Button } from '../../components/ui/button';
 import { Icon } from '../../components/ui/icons';
 import { Markdown } from '../../components/ui/markdown';
 import { diffWords } from './diff-words';
-
-/** Bullets are shown and copied as plain text, so that the marks and the copy match the same string. */
-const plain = (text: string) => text.replace(/\*\*|`/g, '');
+import { plain } from './plain';
 
 export function Rewrite({ rewrite }: { rewrite: Review['rewrites'][number] }) {
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');

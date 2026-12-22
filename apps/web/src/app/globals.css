@@ -835,6 +835,45 @@
   }
 }
 
+/* "Save as PDF" prints the review and nothing around it. */
+@media print {
+  header,
+  .composer,
+  .jump,
+  .ask,
+  .noprint,
+  .log > :not(.review) {
+    display: none !important;
+  }
+  html,
+  body,
+  .app,
+  .talkwrap,
+  .talk,
+  .scroll {
+    display: block;
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+  body {
+    background: #fff;
+  }
+  .verdict {
+    background: none;
+    color: inherit;
+    border: 1px solid var(--color-line);
+  }
+  .verdict h2,
+  .verdict a {
+    color: inherit;
+  }
+  .card,
+  .rw {
+    break-inside: avoid;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

@@ -1,5 +1,6 @@
 import type { Review } from '@cvf/shared';
 import { Markdown } from '../../components/ui/markdown';
+import { ExportActions } from './export-actions';
 import { Rewrite } from './rewrite';
 
 function Points({ title, points }: { title: string; points: Review['strengths'] }) {
@@ -39,6 +40,7 @@ export function ReviewView({ review }: { review: Review }) {
           <Rewrite key={i} rewrite={rewrite} />
         ))}
       </div>
+      <ExportActions review={review} />
     </section>
   );
 }

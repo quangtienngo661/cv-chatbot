@@ -78,6 +78,15 @@ test('upload, review, ask, stop and close', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 30_000 });
   await expectGoodScreen(page);
 
+  // "Save as PDF" prints the review and nothing around it.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('heading', { name: 'Verdict' })).toBeVisible();
+  await expect(question).toBeHidden();
+  await expect(page.getByRole('banner')).toBeHidden();
+  await expect(page.getByText('Start with')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Download .md' })).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+
   const before = abortedCalls();
   await question.fill('What about my skills?');
   await question.press('Enter');
