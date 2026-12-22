@@ -38,8 +38,8 @@ jobs:
       - name: Build and push the API image
         run: |
           echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker build --file deploy/api.Dockerfile --tag "$IMAGE:$SHA" --tag "$IMAGE:latest" .
-          docker push --all-tags "$IMAGE"
+          docker build --file deploy/api.Dockerfile --tag "$IMAGE:$SHA" .
+          docker push "$IMAGE:$SHA"
 
       - name: Set up SSH
         env:
@@ -52,6 +52,13 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           printf 'Host *\n  IdentityFile ~/.ssh/deploy_key\n  BatchMode yes\n' > ~/.ssh/config
 
+      # The server's copy names this exact version, so that a later `docker compose up -d` there
+      # restarts what was deployed, without logging in to GHCR or picking up another build.
+      - name: Pin the version in the stack file
+        run: |
+          sed -i "s/\${API_TAG:-latest}/$SHA/g" deploy/docker-compose.yml
+          grep -q "cv-chatbot-api:.*$SHA" deploy/docker-compose.yml
+
       - name: Copy the stack files
         run: |
           ssh "$SERVER" 'mkdir -p cv-chatbot'
@@ -59,12 +66,12 @@ jobs:
 
       - name: Start the new version and wait until it is healthy
         run: |
-          # GITHUB_ACTOR and SHA are meant to be filled in here, on the runner.
+          # GITHUB_ACTOR is meant to be filled in here, on the runner.
           # shellcheck disable=SC2029
           echo "$GHCR_TOKEN" | ssh "$SERVER" "docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin"
           # Every command gets an empty stdin: otherwise `exec` would swallow the rest of this script.
           # shellcheck disable=SC2029
-          ssh "$SERVER" "API_TAG='$SHA' bash -se" <<'REMOTE'
+          ssh "$SERVER" 'bash -se' <<'REMOTE'
           cd cv-chatbot
           docker compose pull < /dev/null
           docker compose up -d --remove-orphans < /dev/null
