@@ -176,10 +176,15 @@ it('offers Gemini once it is enabled, and never to someone who consented before 
       // Both services that the older notice named are down.
       .send({ cvText: `${SAMPLE_CV}\n[[stub:groq=503]] [[stub:cloudflare=503]]`, consentedProviders });
   const sentToGemini = () => database.db.aiCall.count({ where: { provider: 'gemini' } });
+  // Call records are written after the answer is sent, so a count has to wait for them.
+  const recorded = () => database.db.aiCall.count();
+  const before = await recorded();
 
   const refused = await review(['groq', 'cloudflare']);
   expect((refused.body as { error: { code: string } }).error.code).toBe('ALL_PROVIDERS_FAILED');
+  // Each of the two services that are down is tried twice.
+  await expect.poll(recorded).toBe(before + 4);
   expect(await sentToGemini()).toBe(0);
   expect((await review(['groq', 'cloudflare', 'gemini'])).status).toBe(200);
-  expect(await sentToGemini()).toBe(1);
+  await expect.poll(sentToGemini).toBe(1);
 });
