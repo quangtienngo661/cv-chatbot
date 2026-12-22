@@ -1,3 +1,5 @@
+import { ProviderError } from '../types.js';
+
 export interface Deadline {
   /** Aborts at the deadline, or together with the parent. */
   signal: AbortSignal;
@@ -45,4 +47,26 @@ export function withDeadline(ms: number, parent: AbortSignal): Deadline {
       parent.removeEventListener('abort', abortWithParent);
     },
   };
+}
+
+/** Resolves after `ms`, or never when null; rejects as soon as the signal aborts. */
+export function pause(ms: number | null, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const aborted = () => new ProviderError('aborted');
+    if (signal.aborted) return reject(aborted());
+    let timer: NodeJS.Timeout | undefined;
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(aborted());
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    if (ms === null) return;
+    timer = setTimeout(
+      () => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      },
+      Math.max(0, ms),
+    );
+  });
 }

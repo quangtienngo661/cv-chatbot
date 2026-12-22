@@ -1,4 +1,5 @@
 import { estimateTokens, type ProviderId, type Review, type Usage } from '@cvf/shared';
+import { pause } from '../gateway/timeouts.js';
 import { ProviderError, type CompletionRequest, type ProviderAdapter, type StreamChunk } from '../types.js';
 
 /** The sample review of the approved mockup (a fictional CV). */
@@ -85,7 +86,7 @@ export class StubAdapter implements ProviderAdapter {
     let sent = 0;
     for (const word of answer.split(/(?<=\s)/)) {
       if (mode === 'cut' && sent === CUT_AFTER) throw new ProviderError('server_error');
-      await wait(this.delayMs, signal);
+      await pause(this.delayMs, signal);
       yield { type: 'content', text: word };
       sent++;
     }
@@ -99,30 +100,12 @@ export class StubAdapter implements ProviderAdapter {
       .flatMap((m) => [...m.content.matchAll(/\[\[stub:(\w+)=(\w+)\]\]/g)])
       .find((match) => match[1] === this.id);
     const mode = directives?.[2];
-    await wait(this.delayMs, signal);
+    await pause(this.delayMs, signal);
     if (mode === '503') throw new ProviderError('server_error', 503);
     if (mode === '429') throw new ProviderError('rate_limited', 429);
-    if (mode === 'hang') await wait(null, signal);
+    if (mode === 'hang') await pause(null, signal);
     return mode;
   }
-}
-
-/** Resolves after `ms`, or never when null; rejects as soon as the caller gives up. */
-function wait(ms: number | null, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) return reject(new ProviderError('aborted'));
-    let timer: NodeJS.Timeout | undefined;
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(new ProviderError('aborted'));
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-    if (ms === null) return;
-    timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-  });
 }
 
 const canaryOf = (r: CompletionRequest) =>

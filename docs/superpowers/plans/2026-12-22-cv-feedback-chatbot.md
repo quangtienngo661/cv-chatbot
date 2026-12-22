@@ -557,7 +557,7 @@ export function parseReview(text: string): { ok: true; review: Review } | { ok: 
   warning that names the variable to raise, for example `GROQ_MAX_OUTPUT_TOKENS`.
 - Each attempt writes one telemetry record, including `aborted` and `interrupted`; a repair call is its own attempt.
 
-- [ ] Tests (fake timers): Groq 503 twice → Cloudflare answers, telemetry outcomes
+- [x] Tests (fake timers): Groq 503 twice → Cloudflare answers, telemetry outcomes
       `['server_error', 'server_error', 'ok']`; schema 400 on Groq → Cloudflare without a repair call; other 400 → `INTERNAL_ERROR` and
       Cloudflare is not called; fenced JSON accepted; bad JSON then good JSON → 2 calls on Groq, 0 on Cloudflare; bad JSON
       twice on both → `INVALID_OUTPUT` after 4 calls; Groq 404 → Cloudflare answers; a truncated review on Groq → Cloudflare
@@ -566,11 +566,11 @@ export function parseReview(text: string): { ok: true; review: Review } | { ok: 
       leak; Groq hangs → Cloudflare is called at 20 s; both hang → `TIMEOUT` at 40 s; 503 with slow answers on every
       attempt never runs past the 60 s deadline; caller abort → the adapter's signal is aborted and the
       outcome is `aborted`.
-- [ ] Chat tests: `meta` names Cloudflare after a Groq 503; a failure after 2 deltas throws `STREAM_INTERRUPTED` and calls no
+- [x] Chat tests: `meta` names Cloudflare after a Groq 503; a failure after 2 deltas throws `STREAM_INTERRUPTED` and calls no
       other provider; canary split over two chunks → `INJECTION_SUSPECTED`, and the concatenated deltas don't contain it; no
       activity for 15 s → next provider, without a retry on Groq; reasoning every 10 s for 40 s, then content → succeeds; a 20 s gap after content →
       `STREAM_INTERRUPTED`.
-- [ ] Commit `feat(ai): run reviews and chats across providers`. Open the PR for Milestone 3.
+- [x] Commit `feat(ai): run reviews and chats across providers`. Open the PR for Milestone 3.
 
 ## Milestone 4: Review and chat endpoints (branch `feat/api-flow`)
 
