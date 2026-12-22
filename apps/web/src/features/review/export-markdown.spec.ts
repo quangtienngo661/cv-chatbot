@@ -69,9 +69,28 @@ describe('toMarkdown', () => {
     expect(toMarkdown(withFix({ title: 'One\n# two' }))).toContain('\n### One \\# two\n');
   });
 
+  it('leaves a # in code as it is, where no escape works', () => {
+    expect(toMarkdown(withFix({ title: 'Say `C#` | not #' }))).toContain('\n### Say `C#` \\| not \\#\n');
+  });
+
+  // The page shows where a link goes, so the file must not hide it behind other words.
+  it.each([
+    ['[Click here](https://evil.example/)', '[Click here]\\(https://evil.example/)'],
+    ['[here]: https://evil.example/', '[here]\\: https://evil.example/'],
+  ])('shows the address in %s', (from, to) => {
+    expect(toMarkdown(withFix({ detail: from }))).toContain(`\n${to}\n`);
+  });
+
+  it('keeps the characters of a bullet, which the page shows as plain text', () => {
+    const [first, second] = STUB_REVIEW.rewrites;
+    const improved = 'Wrote __init__ for snake_case *.py files';
+    const review = { ...STUB_REVIEW, rewrites: [{ ...first!, improved }, second!] };
+    expect(toMarkdown(review)).toContain('**After:** Wrote \\_\\_init\\_\\_ for snake_case \\*.py files\n');
+  });
+
   // The file opens in viewers that do load images and HTML; the page never does.
   it.each([
-    ['![x](https://evil.example/?d=1)', '!\\[x](https://evil.example/?d=1)'],
+    ['![x](https://evil.example/?d=1)', '!\\[x]\\(https://evil.example/?d=1)'],
     ['![x][ref]', '!\\[x][ref]'],
     ['<img src="https://evil.example/">', '\\<img src="https://evil.example/">'],
     ['\\<b>x</b>', '\\\\\\<b>x\\</b>'],

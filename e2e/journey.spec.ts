@@ -63,6 +63,15 @@ test('an admin turns Groq off, and the next review comes from Cloudflare', async
   await expect(page.getByRole('textbox', { name: 'Prompt' })).toHaveValue(/\{\{CANARY\}\}/);
   await expectGoodScreen(page);
 
+  // Moving a service by keyboard leaves the focus on the button, so it can be pressed again. Nothing is saved.
+  await page.getByRole('link', { name: 'Providers' }).click();
+  const down = page.getByRole('group', { name: 'Groq' }).getByRole('button', { name: 'Move down' });
+  await down.focus();
+  await down.press('Enter');
+  await expect(down).toBeFocused();
+  await down.press('Enter');
+  await expect(down).toBeFocused();
+
   try {
     await setGroq(page, false);
     await expectGoodScreen(page);
