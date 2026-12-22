@@ -74,3 +74,30 @@ describe('saving a prompt', () => {
     expect((await admin(app, { session: false })[method](path)).status).toBe(401);
   });
 });
+
+describe('input that no database row can hold', () => {
+  let app: Awaited<ReturnType<typeof startApp>>;
+  let logs: ReturnType<typeof captureLogs>;
+
+  beforeAll(async () => {
+    logs = captureLogs();
+    app = await startApp({ env: ADMIN_ENV });
+  });
+
+  afterAll(async () => {
+    logs.restore();
+    await app.close();
+  });
+
+  // Without a database, DATABASE_UNAVAILABLE here would mean that the input got as far as it.
+  it.each(['99999999999', '2147483648', '0x1', '1e0', '01'])('knows no version %s', async (version) => {
+    expect((await admin(app).post(`/admin/prompts/review/${version}/activate`)).status).toBe(404);
+  });
+
+  it('refuses a prompt with a NUL character', async () => {
+    const res = await admin(app)
+      .post('/admin/prompts/review')
+      .send({ body: `${REVIEW_V1}\u0000` });
+    expect(res.status).toBe(400);
+  });
+});

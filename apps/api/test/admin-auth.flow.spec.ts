@@ -66,6 +66,15 @@ describe('admin sign-in', () => {
     verify.mockRestore();
   });
 
+  it.each([
+    ['a password over the limit', { ...credentials, password: 'x'.repeat(201) }],
+    ['no password', { email: EMAIL }],
+    ['an extra field', { ...credentials, role: 'admin' }],
+  ])('gives that same answer to %s', async (_, body) => {
+    const res = await post(app, '/admin/login').send(body);
+    expect([res.status, (res.body as { error: { code: string } }).error.code]).toEqual([401, 'BAD_CREDENTIALS']);
+  });
+
   it('never logs the password', () => {
     expect(logs.text()).not.toContain(PASSWORD);
   });

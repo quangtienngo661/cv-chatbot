@@ -188,3 +188,22 @@ it('offers Gemini once it is enabled, and never to someone who consented before 
   expect((await review(['groq', 'cloudflare', 'gemini'])).status).toBe(200);
   await expect.poll(sentToGemini).toBe(1);
 });
+
+it('takes saves that arrive together, whatever order they list the services in', async () => {
+  const providers = DEFAULT_SETTINGS.map((s) => ({ ...s, enabled: true }));
+  const save = (list: typeof providers) => admin(app).put('/admin/providers').send({ providers: list });
+  const statuses: number[] = [];
+  for (let round = 0; round < 20; round++) {
+    const answers = await Promise.all([save(providers), save(providers.toReversed())]);
+    statuses.push(...answers.map((a) => a.status));
+  }
+  expect(statuses.filter((status) => status !== 200)).toEqual([]);
+});
+
+it('shows the model in use when the stored one is no longer offered, so that the row can be saved', async () => {
+  await database.db.providerSetting.update({ where: { provider: 'gemini' }, data: { model: 'gemini-old-flash' } });
+  const res = await admin(app).get('/admin/providers');
+  const { providers } = res.body as { providers: { provider: string; model: string }[] };
+  expect(providers.find((s) => s.provider === 'gemini')?.model).toBe('gemini-3.8-flash');
+  expect((await admin(app).put('/admin/providers').send({ providers })).status).toBe(200);
+});
