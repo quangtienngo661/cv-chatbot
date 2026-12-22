@@ -10,11 +10,24 @@ const limits = loadAiLimits({}, new Set());
 const pdfBytes = Buffer.from('%PDF-1.7\n');
 
 /** A parser that returns exactly what the test needs, so that character counts are exact. */
-function fakeParser(o: { pages?: number; text?: string } = {}) {
-  const text = vi.fn(async () => o.text ?? 'x'.repeat(200));
-  const close = vi.fn(async () => {});
-  const parser: PdfParser = { open: vi.fn(async () => ({ pages: o.pages ?? 1, text, close })) };
-  return { parser, text, close };
+function fakeParser(o: { pages?: number; text?: string | null } = {}) {
+  const parse = vi.fn<PdfParser['parse']>(async () => ({
+    pages: o.pages ?? 1,
+    text: o.text === undefined ? 'x'.repeat(200) : o.text,
+  }));
+  return { parser: { parse } satisfies PdfParser, parse };
+}
+
+/** Reads that never finish, with the signal each was given. */
+function hungParser() {
+  const signals: AbortSignal[] = [];
+  const parser: PdfParser = {
+    parse: (_, __, signal) => {
+      signals.push(signal);
+      return new Promise(() => {});
+    },
+  };
+  return { parser, signals };
 }
 
 const codeOf = (result: Promise<unknown>) =>
@@ -43,44 +56,55 @@ describe('CvService', () => {
     const garbage = Buffer.concat([pdfBytes, Buffer.from(Array.from({ length: 500 }, (_, i) => (i * 37) % 251))]);
     expect(await codeOf(new CvService(new UnpdfParser(), limits).parse(garbage))).toBe('CV_UNREADABLE');
     const locked: PdfParser = {
-      open: async () => {
+      parse: async () => {
         throw new Error('PasswordException');
       },
     };
     expect(await codeOf(new CvService(locked, limits).parse(pdfBytes))).toBe('CV_UNREADABLE');
   });
 
-  it.each([
-    ['open', { open: () => new Promise<never>(() => {}) } satisfies PdfParser],
-    [
-      'text',
-      {
-        open: async () => ({ pages: 1, text: () => new Promise<never>(() => {}), close: async () => {} }),
-      } satisfies PdfParser,
-    ],
-  ])('gives up after 10 seconds when %s never finishes', async (_, parser) => {
+  it('gives up after 10 seconds, and tells the parser to stop', async () => {
     vi.useFakeTimers();
+    const { parser, signals } = hungParser();
     let code = 'pending';
     void codeOf(new CvService(parser, limits).parse(pdfBytes)).then((c) => (code = c));
     await vi.advanceTimersByTimeAsync(9_999);
-    expect(code).toBe('pending');
+    expect([code, signals[0]!.aborted]).toEqual(['pending', false]);
     await vi.advanceTimersByTimeAsync(1);
-    expect(code).toBe('CV_UNREADABLE');
+    expect([code, signals[0]!.aborted]).toEqual(['CV_UNREADABLE', true]);
     vi.useRealTimers();
   });
 
-  it('rejects more than 10 pages without reading the text, and closes the document', async () => {
-    const eleven = fakeParser({ pages: 11 });
+  it('reads two files at a time; the others wait, and their 10 seconds start with their turn', async () => {
+    vi.useFakeTimers();
+    const { parser, signals } = hungParser();
+    const service = new CvService(parser, limits);
+    const codes = ['pending', 'pending', 'pending'];
+    codes.forEach((_, i) => void codeOf(service.parse(pdfBytes)).then((c) => (codes[i] = c)));
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(signals).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(signals).toHaveLength(3);
+    expect(codes).toEqual(['CV_UNREADABLE', 'CV_UNREADABLE', 'pending']);
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(codes[2]).toBe('pending');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(codes[2]).toBe('CV_UNREADABLE');
+    vi.useRealTimers();
+  });
+
+  it('asks for at most 10 pages, and rejects a longer document', async () => {
+    const eleven = fakeParser({ pages: 11, text: null });
     expect(await codeOf(new CvService(eleven.parser, limits).parse(pdfBytes))).toBe('CV_TOO_LONG');
-    expect(eleven.text).not.toHaveBeenCalled();
-    expect(eleven.close).toHaveBeenCalledOnce();
+    expect(eleven.parse.mock.calls[0]![1]).toBe(10);
     expect(await parseWith({ pages: 10 })).toBe('ok');
   });
 
-  it('closes the document after a successful parse', async () => {
-    const fake = fakeParser();
-    await new CvService(fake.parser, limits).parse(pdfBytes);
-    expect(fake.close).toHaveBeenCalledOnce();
+  it('reads no text of an 11-page document', async () => {
+    const pdf = await makePdf({ pages: 11 });
+    const parsed = await new UnpdfParser().parse(pdf, 10, new AbortController().signal);
+    expect(parsed).toEqual({ pages: 11, text: null });
   });
 
   it.each([

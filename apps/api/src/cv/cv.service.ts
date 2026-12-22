@@ -1,11 +1,13 @@
 import { estimateTokens, LIMITS, type ParseResponse } from '@cvf/shared';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
 import { AI_LIMITS, type AiLimits } from '../config/env.js';
-import { PDF_PARSER, type OpenPdf, type PdfParser } from './pdf-parser.js';
+import { PDF_PARSER, type ParsedPdf, type PdfParser } from './pdf-parser.js';
 
-/** Opening and reading together. */
-const PARSE_TIMEOUT_MS = 10_000;
+export const PARSE_TIMEOUT_MS = Symbol('PARSE_TIMEOUT_MS');
+
+/** Files read at the same time. The others wait; their time limit starts when their turn comes. */
+const MAX_PARSES = 2;
 
 /** Removes control characters (keeping newline and tab), trailing spaces and runs of blank lines. */
 export function normaliseText(raw: string): string {
@@ -23,16 +25,22 @@ export function normaliseText(raw: string): string {
 /** Turns an uploaded file into CV text. Everything stays in memory; nothing is written or logged. */
 @Injectable()
 export class CvService {
+  private running = 0;
+  private readonly waiting: (() => void)[] = [];
+
   constructor(
     @Inject(PDF_PARSER) private readonly parser: PdfParser,
     @Inject(AI_LIMITS) private readonly limits: AiLimits,
+    /** Opening and reading together. Tests shorten it. */
+    @Optional() @Inject(PARSE_TIMEOUT_MS) private readonly timeoutMs: number = 10_000,
   ) {}
 
   async parse(file: Buffer): Promise<ParseResponse> {
     if (file.length > LIMITS.maxFileBytes) throw new ApiError('CV_TOO_LARGE');
     if (file.subarray(0, 4).toString('latin1') !== '%PDF') throw new ApiError('CV_NOT_PDF');
 
-    const { pages, raw } = await this.read(file);
+    const { pages, text: raw } = await this.inTurn(() => this.read(file));
+    if (raw === null) throw new ApiError('CV_TOO_LONG');
     const text = normaliseText(raw);
     if (!text) throw new ApiError('CV_NO_TEXT');
     if (text.length < LIMITS.minCvChars) throw new ApiError('CV_TOO_SHORT');
@@ -42,25 +50,33 @@ export class CvService {
     return { text, pages, estimatedTokens };
   }
 
-  private async read(file: Buffer): Promise<{ pages: number; raw: string }> {
-    let document: OpenPdf | undefined;
+  private async inTurn<T>(work: () => Promise<T>): Promise<T> {
+    if (this.running < MAX_PARSES) this.running++;
+    // Whoever finishes hands its place on, so `running` stays as it is.
+    else await new Promise<void>((resolve) => this.waiting.push(resolve));
+    try {
+      return await work();
+    } finally {
+      const next = this.waiting.shift();
+      if (next) next();
+      else this.running--;
+    }
+  }
+
+  private async read(file: Buffer): Promise<ParsedPdf> {
+    const stop = new AbortController();
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new ApiError('CV_UNREADABLE')), PARSE_TIMEOUT_MS);
+      timer = setTimeout(() => reject(new ApiError('CV_UNREADABLE')), this.timeoutMs);
     });
-    const open = async () => {
-      document = await this.parser.open(file);
-      if (document.pages > LIMITS.maxPages) throw new ApiError('CV_TOO_LONG');
-      return { pages: document.pages, raw: await document.text() };
-    };
     try {
-      return await Promise.race([open(), timeout]);
-    } catch (error) {
-      // Encrypted, corrupt, or anything else PDF.js refuses.
-      throw error instanceof ApiError ? error : new ApiError('CV_UNREADABLE');
+      return await Promise.race([this.parser.parse(file, LIMITS.maxPages, stop.signal), timeout]);
+    } catch {
+      // Encrypted, corrupt, too slow, or anything else PDF.js refuses.
+      throw new ApiError('CV_UNREADABLE');
     } finally {
       clearTimeout(timer);
-      void document?.close().catch(() => {});
+      stop.abort();
     }
   }
 }
