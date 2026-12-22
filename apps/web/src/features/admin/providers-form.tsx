@@ -30,7 +30,10 @@ export function ProvidersForm() {
   }
   const change = (i: number, patch: Partial<AdminProviderSetting>) =>
     edit(rows.map((row, at) => (at === i ? { ...row, ...patch } : row)));
-  const move = (i: number, by: -1 | 1) => edit(rows.toSpliced(i, 1).toSpliced(i + by, 0, rows[i]!));
+  const move = (i: number, by: -1 | 1) => {
+    if (i + by < 0 || i + by >= rows.length) return;
+    edit(rows.toSpliced(i, 1).toSpliced(i + by, 0, rows[i]!));
+  };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -78,10 +81,10 @@ export function ProvidersForm() {
                 </select>
               </label>
               <div className="order">
-                <Button variant="line" disabled={i === 0} onClick={() => move(i, -1)}>
+                <Button variant="line" aria-disabled={i === 0} onClick={() => move(i, -1)}>
                   Move up
                 </Button>
-                <Button variant="line" disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
+                <Button variant="line" aria-disabled={i === rows.length - 1} onClick={() => move(i, 1)}>
                   Move down
                 </Button>
               </div>

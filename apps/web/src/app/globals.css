@@ -133,12 +133,6 @@
   .btn:active {
     transform: translateY(1px);
   }
-  .btn:disabled {
-    background: var(--color-tint);
-    color: var(--color-muted);
-    cursor: not-allowed;
-    transform: none;
-  }
   .btn.line {
     background: var(--color-surface);
     color: var(--color-ink);
@@ -154,6 +148,14 @@
   }
   .btn.bare:hover {
     background: var(--color-green-hover);
+  }
+  /* After the variants, or their colours would win. */
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    background: var(--color-tint);
+    color: var(--color-muted);
+    cursor: not-allowed;
+    transform: none;
   }
   .link {
     font: inherit;

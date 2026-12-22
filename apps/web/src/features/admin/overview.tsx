@@ -15,7 +15,7 @@ const ms = (value: number | null) => (value === null ? '-' : `${value} ms`);
 const errorsOf = (s: ProviderStats) =>
   Object.entries(s.outcomes)
     .filter(([outcome]) => outcome !== 'ok')
-    .map(([outcome, n]) => `${outcome} ${n}`)
+    .map(([outcome, n]) => `${outcome} ${n} (${Math.round((n / s.calls) * 100)}%)`)
     .join(', ') || 'none';
 
 function Services({ stats }: { stats: AdminStats }) {
