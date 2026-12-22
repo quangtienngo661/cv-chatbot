@@ -681,16 +681,16 @@ export function sessionReducer(s: SessionState, a: SessionAction): SessionState 
   that ends without `done` or `error` counts as `STREAM_INTERRUPTED`.
 - `beforeunload` asks for confirmation only while `phase` is `parsing` or `talk`. Nothing is written to web storage.
 
-- [ ] Proxy tests: a visitor-supplied `x-origin-secret` and `x-client-ip` are overwritten; two page requests get different
+- [x] Proxy tests: a visitor-supplied `x-origin-secret` and `x-client-ip` are overwritten; two page requests get different
       nonces; the CSP contains no `'unsafe-inline'` in `script-src`.
-- [ ] SSE parser tests: an event split at every possible byte position gives the same result; `: ping` is ignored; `é` split
+- [x] SSE parser tests: an event split at every possible byte position gives the same result; `: ping` is ignored; `é` split
       across two chunks decodes correctly; `\r\n` line ends work.
-- [ ] Client tests (fake timers): pings every 10 s for 60 s keep a stream alive; 30 s of silence gives `STREAM_INTERRUPTED`. History
+- [x] Client tests (fake timers): pings every 10 s for 60 s keep a stream alive; 30 s of silence gives `STREAM_INTERRUPTED`. History
       tests: a stopped turn with text is sent with `incomplete: true`, a failed turn without text is not sent.
-- [ ] Reducer tests: failed turn keeps earlier turns; Stop keeps the received text with status `stopped`, and a later event
+- [x] Reducer tests: failed turn keeps earlier turns; Stop keeps the received text with status `stopped`, and a later event
       for that turn changes nothing; `startOver` and `close`
       leave no `cvText`, review or turns in the state; **a delta from the previous session number changes nothing**.
-- [ ] Commit `feat(web): add api proxy, client and session state`.
+- [x] Commit `feat(web): add api proxy, client and session state`.
 
 ### Task 14: Shell, upload and privacy notice
 
@@ -704,15 +704,15 @@ export function checkFile(files: ArrayLike<File>): { ok: true; file: File } | { 
 `checkFile`: no file → `Drop a PDF file.`; more than one → `Choose one file.`; name not ending in `.pdf` (any case, so `CV.PDF` is
 fine) → `CV_NOT_PDF` message; larger than 4 MB → `CV_TOO_LARGE` message (messages from `ERROR_META`).
 
-- [ ] Tests (by role and text): the notice lists `Groq (not retained)` and `Cloudflare Workers AI (not retained or used for training)`
+- [x] Tests (by role and text): the notice lists `Groq (not retained)` and `Cloudflare Workers AI (not retained or used for training)`
       from a mocked `/config/public` and shows no Gemini; choosing a file sends exactly the listed providers as
       `consentedProviders` later; progress shows `Uploading 63%`, then `Reading your CV…`; each API error appears in a
       `role="alert"` under the drop zone; dropping two files and dropping plain text show their messages; Choose file works by
       keyboard; when `/config/public` fails or returns no provider, upload is disabled with a Retry button; Close chat shows
       `Your CV has been deleted` with the notice; Start over returns to the upload screen.
-- [ ] The layout sets the viewport `interactive-widget=resizes-content`. The link `What happens to your CV` sits under the
+- [x] The layout sets the viewport `interactive-widget=resizes-content`. The link `What happens to your CV` sits under the
       composer, as in the mockup.
-- [ ] Commit `feat(web): add upload screen, header and privacy notice`.
+- [x] Commit `feat(web): add upload screen, header and privacy notice`.
 
 ### Task 15: Review cards and chat
 
@@ -735,20 +735,20 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
 - `NOTICE_CHANGED` shows the message with a `Read the notice` button; it reloads `/config/public`, opens the notice, and
   `Continue` stores the new list as consent and retries.
 
-- [ ] Tests: `diffWords` on the mockup's first example marks exactly `Built [number]` and `cutting response time from [before] to
+- [x] Tests: `diffWords` on the mockup's first example marks exactly `Built [number]` and `cutting response time from [before] to
       [after].`; on the second `Fixed [number]` and `with a team of [size], reducing failed payments by [percent].`; for
       `Did various tasks.` → `Led the migration of [number] services to Docker` it marks nothing; joined text equals the input
       for 5 pairs including empty strings. Markdown: `![x](https://evil.example/?d=1)` renders no `img`;
       `<b>x</b>` renders no `b` element; `[a](javascript:alert(1))` has no `javascript:` href.
-- [ ] Tests: Enter sends, Shift+Enter inserts a newline, **Enter during IME composition (`isComposing`) does nothing**, spaces only
+- [x] Tests: Enter sends, Shift+Enter inserts a newline, **Enter during IME composition (`isComposing`) does nothing**, spaces only
       sends nothing; the composer is disabled while streaming and Stop replaces Send; Stop keeps the text with
       `Stopped`; Cancel during the review returns to upload; a failed turn shows its message and Retry, and Retry is disabled
       while `retryAfterSeconds` counts down; Retry keeps earlier turns; a chip sends its question; Copy shows `Copied`; the textarea grows to at most
       160 px; a truncated answer shows Continue, and clicking it sends that question; after a newer turn, the older one shows
       neither Retry nor Continue; the upload hint says `about 3 pages` for `maxCvTokens: 3000` and `about 6 pages` for 6000;
       scrolling up shows `New messages` and stops following; completion is announced once in an `aria-live` region.
-- [ ] Run `pnpm dev` and walk through upload → review → chat → Stop → Close at 360 px and 1280 px, comparing with the mockup.
-- [ ] Commit `feat(web): add review cards and streamed chat`. Open the PR for Milestone 5.
+- [x] Run `pnpm dev` and walk through upload → review → chat → Stop → Close at 360 px and 1280 px, comparing with the mockup.
+- [x] Commit `feat(web): add review cards and streamed chat`. Open the PR for Milestone 5.
 
 ## Milestone 6: Prove and package P0 (branch `feat/p0-delivery`)
 
