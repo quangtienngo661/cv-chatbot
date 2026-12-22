@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // `next dev` would otherwise write an AGENTS.md into the app folder.
+  agentRules: false,
   turbopack: {
     rules: {
       '*.css': {

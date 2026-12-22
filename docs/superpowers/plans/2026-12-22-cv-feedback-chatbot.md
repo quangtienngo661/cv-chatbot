@@ -271,10 +271,10 @@ export const TUNING = {
 - [x] Tests for `loadAiLimits`: nothing set → the defaults; `GROQ_MAX_OUTPUT_TOKENS=4000` changes only Groq;
       `GROQ_DAILY_REQUESTS=unlimited` → `null`; `299`, `abc` and `-1` throw naming the variable; `CV_MAX_TOKENS=6000` with default
       input limits throws, and with `GROQ_MAX_INPUT_TOKENS=8000` it passes.
-- [ ] `pnpm dev` in a fresh clone starts, and `http://localhost:3001/health` answers.
+- [x] `pnpm dev` in a fresh clone starts, and `http://localhost:3001/health` answers.
 - [x] `createApp` sets `helmet`, disables `x-powered-by`, sets the JSON limit to 512 kB (room for the largest
       configurable CV and history), registers the filter.
-- [ ] Commit `feat(api): add config, error format and health check`.
+- [x] Commit `feat(api): add config, error format and health check`.
 
 ### Task 4: Shared secret and throttling
 
