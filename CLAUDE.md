@@ -47,7 +47,7 @@ settings, prompt versions and call records.
 | `apps/api/src/ai/` | Provider adapters and the gateway (retry, cooldown, budget, fallback) |
 | `apps/api/src/prompts/` | Prompt text and assembly (data envelopes, canary) |
 | `apps/api/prisma/` | Schema, migrations (two constraints are written by hand) and seed |
-| `apps/api/src/db/` | Database reads cached for 10 s with code defaults behind them, and the telemetry writer |
+| `apps/api/src/db/` | Database reads cached for 10 s (the last value kept while it is down), and the telemetry writer |
 | `apps/api/src/admin/` | Admin sign-in and the admin API: providers, statistics, prompt versions |
 | `apps/api/test/` | HTTP flow tests with stub providers; `apps/api/test/db/` needs Docker |
 | `apps/web/src/features/` | One folder per part of the screen: upload, review, chat, session, privacy |
@@ -80,7 +80,8 @@ CI (`.github/workflows/ci.yml`) runs the jobs `checks`, `db` and `e2e`. The bran
 - Never redefine a schema, limit, error code or error message in an app; change `packages/shared`.
 - CV text, questions and answers never reach disk, logs or telemetry. Tests assert this.
 - Relative imports in `apps/api` and `packages/shared` end in `.js`; in `apps/web` they have no extension.
-- The core flow must work without a database: settings and prompts fall back to code defaults, telemetry to the logger.
+- The core flow must work without a database: settings and prompts fall back to code defaults, or once read to the
+  last values read; telemetry goes to the logger.
 - In `apps/web/src/proxy.ts`, set the path of the API URL; never resolve a request path against it, or `//host` would
   receive the secret.
 - Model output is rendered only through `apps/web/src/components/ui/markdown.tsx` (no HTML, no images).

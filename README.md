@@ -18,7 +18,8 @@ The screenshot uses a fictional CV and the built-in stub in place of a real AI s
 - Sends the CV only to the AI services named in the privacy notice. The CV is kept in the browser tab and is never
   written to disk, logs or a database.
 - Postgres keeps the provider settings, the prompt versions and one record per call to an AI service (never the text).
-  Without it the app still reviews and chats, on the defaults in the code.
+  Without it the app still reviews and chats, on the defaults in the code. If it goes down later, the settings and
+  prompts last read stay in use.
 - Moves on to the next AI service when one is down, rate limited or out of daily quota.
 - Downloads the review as Markdown, or saves it as PDF.
 - An admin page at `/admin` turns AI services on and off and orders them, shows the last 24 hours of calls, and keeps

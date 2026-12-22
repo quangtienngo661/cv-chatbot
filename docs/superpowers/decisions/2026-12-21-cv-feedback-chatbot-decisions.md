@@ -48,6 +48,7 @@
 | 37 | Stub provider in E2E | `AI_STUB=1`, refused in production | Owner |
 | 38 | Language of AI output | English only | Owner |
 | 39 | Where AI limits are set | Environment variables, per provider | Owner |
+| 40 | Settings and prompts while the database is down | The values last read | Owner (after review) |
 
 ## 1. Optional items in scope
 
@@ -466,6 +467,16 @@ Changed while preparing the implementation plan, because checks showed the earli
 - The canary and envelope ids are derived per CV instead of per request, because per-request values defeat prompt
   caching.
 
+## 40. Settings and prompts while the database is down (2026-12-22)
+
+The second implementation review showed that a provider the admin had turned off came back while the database was down,
+because the code defaults have it on.
+
+| Option | Trade-off | |
+|---|---|---|
+| Code defaults (as first designed) | Always known what runs during an outage; an admin's "off" and activated prompt stop applying, and the admin page is down too | replaced |
+| Keep the values last read, code defaults only if nothing was read since the start (rec.) | "Off" stays off and the chosen prompt stays; a restart during an outage still gets the defaults | ✅ |
+
 ## Revisions after the independent review (2026-12-21)
 
 Applied without a separate decision because they fix defects rather than choose between options:
@@ -480,7 +491,7 @@ Applied without a separate decision because they fix defects rather than choose 
 - Token estimate `chars / 3` (Vietnamese), trim target 5,000 input tokens, explicit `max_completion_tokens` and low
   `reasoning_effort`; CV limit expressed in estimated tokens; ≤ 10 pages; 10 s parse timeout; upload limit 4 MB
   (Vercel Function 4.5 MB body limit on the fallback proxy).
-- Core flow falls back to code defaults when the DB is unavailable.
+- Core flow falls back to code defaults when the DB is unavailable (changed by decision 40).
 - Vercel `routes` + `request.headers` transform for the secret; API-wide `Cache-Control: no-store`; `/health` exempt
   from the secret.
 - Timeouts: review 20 s per attempt / 60 s per request; SSE `: ping` heartbeats; `meta` sent with the first delta.
