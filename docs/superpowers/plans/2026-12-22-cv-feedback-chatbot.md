@@ -681,16 +681,16 @@ export function sessionReducer(s: SessionState, a: SessionAction): SessionState 
   that ends without `done` or `error` counts as `STREAM_INTERRUPTED`.
 - `beforeunload` asks for confirmation only while `phase` is `parsing` or `talk`. Nothing is written to web storage.
 
-- [ ] Proxy tests: a visitor-supplied `x-origin-secret` and `x-client-ip` are overwritten; two page requests get different
+- [x] Proxy tests: a visitor-supplied `x-origin-secret` and `x-client-ip` are overwritten; two page requests get different
       nonces; the CSP contains no `'unsafe-inline'` in `script-src`.
-- [ ] SSE parser tests: an event split at every possible byte position gives the same result; `: ping` is ignored; `é` split
+- [x] SSE parser tests: an event split at every possible byte position gives the same result; `: ping` is ignored; `é` split
       across two chunks decodes correctly; `\r\n` line ends work.
-- [ ] Client tests (fake timers): pings every 10 s for 60 s keep a stream alive; 30 s of silence gives `STREAM_INTERRUPTED`. History
+- [x] Client tests (fake timers): pings every 10 s for 60 s keep a stream alive; 30 s of silence gives `STREAM_INTERRUPTED`. History
       tests: a stopped turn with text is sent with `incomplete: true`, a failed turn without text is not sent.
-- [ ] Reducer tests: failed turn keeps earlier turns; Stop keeps the received text with status `stopped`, and a later event
+- [x] Reducer tests: failed turn keeps earlier turns; Stop keeps the received text with status `stopped`, and a later event
       for that turn changes nothing; `startOver` and `close`
       leave no `cvText`, review or turns in the state; **a delta from the previous session number changes nothing**.
-- [ ] Commit `feat(web): add api proxy, client and session state`.
+- [x] Commit `feat(web): add api proxy, client and session state`.
 
 ### Task 14: Shell, upload and privacy notice
 
