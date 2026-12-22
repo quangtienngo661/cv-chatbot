@@ -524,8 +524,8 @@ export class LoggerTelemetrySink implements TelemetrySink            // one JSON
 export class MemoryTelemetrySink implements TelemetrySink { readonly rows: AiCallRecord[] }   // tests
 ```
 
-- [ ] Test: the logger line parses as JSON with exactly the record's keys; a logger that throws does not reach the caller.
-- [ ] Commit `feat(telemetry): record every ai attempt`.
+- [x] Test: the logger line parses as JSON with exactly the record's keys; a logger that throws does not reach the caller.
+- [x] Commit `feat(telemetry): record every ai attempt`.
 
 ### Task 10: Review and chat runners
 

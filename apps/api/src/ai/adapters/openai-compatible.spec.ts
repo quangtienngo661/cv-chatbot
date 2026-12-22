@@ -40,8 +40,8 @@ function adapter(respond: () => Response | Promise<Response>, id: ProviderId = '
   const calls: { url: string; body: Record<string, unknown>; headers: Headers }[] = [];
   const fetchStub: typeof fetch = async (url, init) => {
     calls.push({
-      url: String(url),
-      body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+      url: typeof url === 'string' ? url : url instanceof URL ? url.href : url.url,
+      body: JSON.parse(init?.body as string) as Record<string, unknown>,
       headers: new Headers(init?.headers),
     });
     return respond();
