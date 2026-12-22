@@ -1,0 +1,45 @@
+# The production stack on EC2. deploy.yml copies this file and the Caddyfile there and starts it.
+# Settings come from the env file next to this file; see the variable table in README.md.
+name: cvf
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      API_HOSTNAME: ${API_HOSTNAME:?set API_HOSTNAME in the env file}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+
+  api:
+    image: ghcr.io/quangtienngo661/cv-chatbot-api:${API_TAG:-latest}
+    restart: unless-stopped
+    # Optional so that `docker compose config` works without it. The API itself refuses to start without its settings.
+    env_file: [{ path: .env, required: false }]
+    environment:
+      NODE_ENV: production
+      PORT: '3001'
+    # Reachable from the server itself (health check, SSH tunnel), never from outside.
+    ports: ['127.0.0.1:3001:3001']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      retries: 6
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -12,8 +12,9 @@
     "dev": "node scripts/dev.mjs",
     "lint": "pnpm build:shared && oxlint --type-aware",
     "typecheck": "pnpm build:shared && pnpm -r typecheck",
-    "test": "pnpm build:shared && pnpm -r test",
-    "format": "prettier --write ."
+    "test": "pnpm build:shared && node scripts/docs-check.mjs && pnpm -r test",
+    "format": "prettier --write .",
+    "test:e2e:smoke": "pnpm --filter @cvf/e2e smoke"
   },
   "devDependencies": {
     "oxlint": "^1.58.0",

@@ -1,0 +1,85 @@
+name: deploy
+
+# Deploys the API after `ci` has passed on main. The web app is deployed by Vercel.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  api:
+    # Skipped until the server exists: then set the repository variable DEPLOY_ENABLED to true.
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/cv-chatbot-api
+      SERVER: ${{ vars.EC2_USER || 'ubuntu' }}@${{ secrets.EC2_HOST }}
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # The commit that passed CI, not whatever main points to by now.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Build and push the API image
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build --file deploy/api.Dockerfile --tag "$IMAGE:$SHA" --tag "$IMAGE:latest" .
+          docker push --all-tags "$IMAGE"
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          # The server's line for known_hosts, so that the connection cannot be intercepted.
+          KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host *\n  IdentityFile ~/.ssh/deploy_key\n  BatchMode yes\n' > ~/.ssh/config
+
+      - name: Copy the stack files
+        run: |
+          ssh "$SERVER" 'mkdir -p cv-chatbot'
+          scp deploy/docker-compose.yml deploy/Caddyfile "$SERVER:cv-chatbot/"
+
+      - name: Start the new version and wait until it is healthy
+        run: |
+          # GITHUB_ACTOR and SHA are meant to be filled in here, on the runner.
+          # shellcheck disable=SC2029
+          echo "$GHCR_TOKEN" | ssh "$SERVER" "docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin"
+          # Every command gets an empty stdin: otherwise `exec` would swallow the rest of this script.
+          # shellcheck disable=SC2029
+          ssh "$SERVER" "API_TAG='$SHA' bash -se" <<'REMOTE'
+          cd cv-chatbot
+          docker compose pull < /dev/null
+          docker compose up -d --remove-orphans < /dev/null
+          check="fetch('http://127.0.0.1:3001/health').then((r) => r.json()).then((h) => \
+            process.exit(h.status === 'ok' && (!process.env.DATABASE_URL || h.db === 'ok') ? 0 : 1), () => process.exit(1))"
+          for attempt in $(seq 1 30); do
+            if docker compose exec -T api node -e "$check" < /dev/null; then
+              # A changed Caddyfile does not restart the container by itself.
+              docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null
+              docker logout ghcr.io < /dev/null
+              exit 0
+            fi
+            sleep 4
+          done
+          docker compose logs --tail 50 api < /dev/null
+          docker logout ghcr.io < /dev/null
+          exit 1
+          REMOTE
