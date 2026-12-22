@@ -9,13 +9,14 @@ integration-branch: dev
 
 ## Overview
 
-An AI CV feedback chatbot. The user uploads a PDF CV, gets a structured
-AI review, then asks follow-up questions in a streamed chat; an admin manages AI providers and prompts and sees call
-stats. Deadline **2026-12-28 23:59 Vietnam time**. The owner must be able to explain every line: where a library would
-hide the core logic (retry, fallback, injection defence), write the code ourselves.
+An AI CV feedback chatbot. The user uploads a PDF CV, gets a structured AI review, then asks follow-up questions in a
+streamed chat. An admin page for AI providers, prompts and call statistics is planned. Deadline **2026-12-28 23:59
+Vietnam time**. The owner must be able to explain every line: where a library would hide the core logic (retry,
+fallback, injection defence), write the code ourselves.
 
-**Current phase (as of Dec 2026): the spec and the implementation plan (`docs/superpowers/plans/`) are approved, on
-2026-12-22.** The plan's checkboxes show what is done.
+**Phase (as of 2026-12-22):** P0 (parse, review, chat, web app, browser tests, deployment files) is built against the
+stub provider. P1 (database) and P2 (admin, export) are not. No real provider has been called and nothing is deployed.
+The plan's checkboxes show what is done.
 
 ## Read first
 
@@ -23,28 +24,75 @@ hide the core logic (retry, fallback, injection defence), write the code ourselv
    requirement to a section; §16 has the P0/P1/P2 tiers and the cut rule; §17 lists smoke tests S1–S6, which run
    after the key-free build, once the owner has filled in the variables of `.env.example`.
 2. `docs/superpowers/decisions/2026-12-21-cv-feedback-chatbot-decisions.md`: all decisions with rejected options.
-3. `docs/mockups/index.html`: approved UI mockup; the source of truth for look, layout and copy.
-4. `docs/handoff/` (local only, gitignored): latest session handoff, if present.
+3. `docs/superpowers/plans/2026-12-22-cv-feedback-chatbot.md`: the approved plan, task by task.
+4. `docs/mockups/app.html`: approved UI mockup; the source of truth for look, layout and copy (`docs/mockups/index.html`
+   shows it at phone and desktop widths).
+5. `docs/handoff/` (local only, gitignored): latest session handoff, if present.
 
 Claims marked **ASSUMPTION** in the spec are unverified until their smoke test passes. Keep every value that depends on
 one in `apps/api/src/config/tuning.ts`.
 
-## Planned architecture (from the spec, not yet built)
+## Stack
 
-- pnpm workspace: `apps/web` (Next.js on Vercel), `apps/api` (NestJS ESM in Docker on EC2), `packages/shared`
-  (zod schemas, types, limits, error codes), `deploy/` (compose, Caddyfile).
-- `packages/shared` is the single copy of every contract. Never redefine a schema, limit or error code in an app.
-- The API core flow must work without the DB: provider settings and prompts fall back to code defaults, telemetry
-  falls back to the logger.
-- CV text never reaches disk, logs or `ai_calls`. Tests must assert this.
+pnpm 11.6 workspace, Node 24, TypeScript 6.0. API: NestJS 12 (ESM), zod 4, unpdf, the `openai` package as HTTP client
+only. Web: Next.js 16.5.3, React 19, Tailwind 4, react-markdown. Tests: Vitest 4.1, Testing Library, Playwright with
+axe. Lint: oxlint (type aware) and Prettier. No database yet.
 
-Test commands, tiers and what each needs are in spec §12; CI/CD is in §13. Once code exists, replace this section with
-verified commands via the `write-claude-md` skill.
+## Layout
+
+| Path | What is there |
+|---|---|
+| `packages/shared/` | The single copy of every contract: schemas, limits, error codes and their messages |
+| `apps/api/src/ai/` | Provider adapters and the gateway (retry, cooldown, budget, fallback) |
+| `apps/api/src/prompts/` | Prompt text and assembly (data envelopes, canary) |
+| `apps/api/test/` | HTTP flow tests with stub providers |
+| `apps/web/src/features/` | One folder per part of the screen: upload, review, chat, session, privacy |
+| `apps/web/src/proxy.ts` | Forwards `/api/*` to the API and sets the content security policy |
+| `deploy/` | Images, the production and test Compose stacks, Caddyfile, `deploy/fallbacks.md` |
+| `e2e/` | Browser journey against the containers |
+| `scripts/` | `scripts/dev.mjs` and `scripts/docs-check.mjs` |
+
+## Commands
+
+```bash
+pnpm dev              # API :3001 and web :3000; uses the stub when no provider key is set
+pnpm test             # docs check, then all unit, flow and component tests; needs nothing running
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm test:e2e:smoke   # needs Docker; first run: pnpm --filter @cvf/e2e exec playwright install chromium
+pnpm format
+```
+
+One test file: `pnpm build:shared`, then `pnpm --filter @cvf/api exec vitest run src/ai/gateway/policy.spec.ts`.
+
+CI (`.github/workflows/ci.yml`) runs the jobs `checks` and `e2e`. The branch ruleset requires `checks` by that name.
+
+## Rules that are easy to break
+
+- Never redefine a schema, limit, error code or error message in an app; change `packages/shared`.
+- CV text, questions and answers never reach disk, logs or telemetry. Tests assert this.
+- Relative imports in `apps/api` and `packages/shared` end in `.js`; in `apps/web` they have no extension.
+- The core flow must work without a database: settings and prompts fall back to code defaults, telemetry to the logger.
+- In `apps/web/src/proxy.ts`, set the path of the API URL; never resolve a request path against it, or `//host` would
+  receive the secret.
+- Model output is rendered only through `apps/web/src/components/ui/markdown.tsx` (no HTML, no images).
+- Don't read, create or print real env files; a hook blocks shell commands that name them. Only `scripts/dev.mjs` loads
+  one. `.env.example` is the only env file in git, and `pnpm test` checks it against the README table and `tuning.ts`.
+- Scan the outgoing diff for keys and tokens before every push.
+
+## Testing
+
+New behaviour is written test-first, and each test pins an exact value. Component tests query by role and visible text.
+API tests use `StubAdapter` (`apps/api/src/ai/adapters/stub.ts`): a directive such as `[[stub:groq=503]]` in any
+message makes that provider fail (`429`, `503`, `hang`, `badjson`, `fence`, `canary`, `cut`). Flow test helpers are in
+`apps/api/test/helpers.ts`.
 
 ## Docs and git conventions
 
 - Committed documents are in **English** under `docs/`. Vietnamese copies live only in `docs-vi/` (gitignored); if
   they conflict, English wins. Handoffs go in `docs/handoff/` (gitignored, English).
 - Topic branch → PR → `dev`. Open a PR from `dev` to `main` only when the owner asks; merging it deploys. Never push
-  directly to `dev` or `main`. There is no remote yet (as of Dec 2026).
-- Commit scope used so far: `design`. Only `.env.example` is committed; every other `.env*` is gitignored.
+  directly to `dev` or `main`.
+- Commit scope: the area changed, such as `shared`, `api`, `ai`, `web`, `e2e` or `deploy`.
+  Only `.env.example` is committed; every other `.env*` is gitignored.

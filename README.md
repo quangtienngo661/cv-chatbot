@@ -1,0 +1,162 @@
+# CV Feedback
+
+[![ci](https://github.com/quangtienngo661/cv-chatbot/actions/workflows/ci.yml/badge.svg)](https://github.com/quangtienngo661/cv-chatbot/actions/workflows/ci.yml)
+
+Upload a PDF CV, get a structured AI review, then ask follow-up questions in a streamed chat.
+
+**Deployed URL:** not deployed yet.
+
+![The review screen: a verdict, strengths and things to fix](docs/images/review.png)
+
+The screenshot uses a fictional CV and the built-in stub in place of a real AI service.
+
+## What it does
+
+- Reads the text of a PDF CV (up to 4 MB, about 3 pages) in memory. Scans and empty files are refused with a reason.
+- Returns a verdict, three strengths, three fixes and rewritten bullet points, with the new words marked.
+- Streams answers to follow-up questions, with Stop, Retry and Continue.
+- Sends the CV only to the AI services named in the privacy notice. The CV is kept in the browser tab and is never
+  written to disk, logs or a database.
+- Moves on to the next AI service when one is down, rate limited or out of daily quota.
+
+Still to come: a database for call statistics and settings, an admin page, and export of the review.
+
+## Run it
+
+You need Node 24, pnpm 11 (`corepack enable`) and no API key: without one, a stub stands in for the AI services.
+
+```bash
+git clone https://github.com/quangtienngo661/cv-chatbot.git
+cd cv-chatbot
+pnpm install
+pnpm dev
+```
+
+Then open http://localhost:3000. To use real AI services, copy `.env.example` to `.env`, fill in the keys and restart
+`pnpm dev`.
+
+| Command | What it does | Needs |
+|---|---|---|
+| `pnpm dev` | Starts the API on 3001 and the web app on 3000 | Nothing |
+| `pnpm test` | Unit, flow and component tests, and the check of this file | Nothing |
+| `pnpm lint` | Lint with type information | Nothing |
+| `pnpm typecheck` | Type check of every package | Nothing |
+| `pnpm build` | Builds every package | Network, for the web font |
+| `pnpm test:e2e:smoke` | Browser journey at 360 px and 1280 px against the built apps | Docker, and once `pnpm --filter @cvf/e2e exec playwright install chromium` |
+| `pnpm format` | Formats the code | Nothing |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser<br/>holds the CV text] -->|/api/*| V[Next.js on Vercel<br/>pages and proxy]
+  V -->|TLS + shared secret| C[Caddy on EC2]
+  C --> A[NestJS API]
+  A --> G[Groq]
+  A -.fallback.-> W[Cloudflare Workers AI]
+  A -.fallback, off by default.-> M[Gemini]
+```
+
+- `apps/web`: the Next.js app. `apps/web/src/proxy.ts` forwards `/api/*` to the API and adds the secret and the visitor's address.
+- `apps/api`: the NestJS API. It parses the PDF, builds the prompts and calls the AI services through its own gateway.
+- `packages/shared`: request and response schemas, limits and error codes, used by both apps.
+- `deploy/`: the container images, the Compose stacks and the Caddyfile.
+- `e2e/`: the browser tests.
+
+Design and decisions: [design](docs/superpowers/specs/2026-12-21-cv-feedback-chatbot-design.md),
+[decision record](docs/superpowers/decisions/2026-12-21-cv-feedback-chatbot-decisions.md).
+
+## Key decisions and their trade-offs
+
+| Decision | Why | What it costs |
+|---|---|---|
+| A separate NestJS API behind Next.js | Cooldowns, daily budgets, duplicate-request handling and long streams need a process that stays up; serverless functions would lose that state | Two deployments and one proxy hop |
+| Our own retry and fallback gateway, with the `openai` package only as an HTTP client | Every rule for when to retry, wait or move on is readable and tested | More code than an AI framework |
+| The CV lives in the browser tab only | Nothing to store, leak or delete | Reloading the page loses the conversation, and each question sends the CV again |
+| The first review is one JSON answer, not a stream | Groq's strict structured output does not stream | A few seconds of waiting with a Cancel button |
+| The API accepts requests only with a shared secret set by the web app | Visitors cannot call the API around the web app or fake their address | The secret must be the same on both sides |
+| Rate limits and budgets in memory | One instance, no extra service | They reset on restart and do not work across several instances |
+
+## What the tests prove
+
+- **Prompts:** the CV sits inside a data envelope with a random id, and injected text in it does not change the system
+  message. A canary in the system prompt detects a leak; it does not detect a hijacked answer.
+- **Gateway:** for each kind of provider failure (429, 503, timeout, broken stream, invalid JSON, refused request) the
+  test fixes what happens next.
+- **API flows:** parse, review and chat over HTTP with stub providers, and the CV text never appears in logs or
+  telemetry.
+- **Web components:** what a visitor sees and can press: Enter and Shift+Enter, Stop, Retry, copy, errors, and Markdown
+  that renders no image or HTML.
+- **Browser journey:** no sideways scroll, no accessibility violation that axe can find, targets of at least 44 px, no
+  blocked script, and Stop also ending the call on the server.
+
+None of them calls a real AI service.
+
+## Variables
+
+Copy `.env.example`; on the server the file is `~/cv-chatbot/.env`. An empty value means the default.
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `GROQ_API_KEY` | API | Key for Groq |
+| `CLOUDFLARE_ACCOUNT_ID` | API | Cloudflare account for Workers AI |
+| `CLOUDFLARE_API_TOKEN` | API | Token for Workers AI |
+| `GEMINI_API_KEY` | API | Optional; Gemini is off by default |
+| `GROQ_MAX_OUTPUT_TOKENS` | API | Longest answer from Groq |
+| `GROQ_MAX_INPUT_TOKENS` | API | Most text sent to Groq in one request |
+| `GROQ_DAILY_REQUESTS` | API | Requests to Groq per day, or `unlimited` |
+| `CLOUDFLARE_MAX_OUTPUT_TOKENS` | API | Longest answer from Cloudflare |
+| `CLOUDFLARE_MAX_INPUT_TOKENS` | API | Most text sent to Cloudflare in one request |
+| `CLOUDFLARE_DAILY_REQUESTS` | API | Requests to Cloudflare per day, or `unlimited` |
+| `GEMINI_MAX_OUTPUT_TOKENS` | API | Longest answer from Gemini |
+| `GEMINI_MAX_INPUT_TOKENS` | API | Most text sent to Gemini in one request |
+| `GEMINI_DAILY_REQUESTS` | API | Requests to Gemini per day, or `unlimited` |
+| `CV_MAX_TOKENS` | API | Longest CV accepted, about 1000 tokens per page |
+| `CHAT_HISTORY_PAIRS` | API | Earlier question-and-answer pairs sent with a new question |
+| `POSTGRES_USER` | Database (not used yet) | Database user |
+| `POSTGRES_PASSWORD` | Database (not used yet) | Database password |
+| `POSTGRES_DB` | Database (not used yet) | Database name |
+| `DATABASE_URL` | API (not used yet) | Leave empty until the database exists |
+| `ADMIN_EMAIL` | API (not used yet) | Admin sign-in |
+| `ADMIN_PASSWORD_HASH` | API (not used yet) | argon2id hash, in single quotes |
+| `SESSION_SECRET` | API (not used yet) | Signs the admin session cookie |
+| `PROXY_SHARED_SECRET` | API and web | At least 16 characters, identical on both sides |
+| `WEB_ORIGIN` | API | Public address of the web app |
+| `API_HOSTNAME` | Caddy | Hostname to get a certificate for |
+| `API_ORIGIN` | Web | Address that `/api/*` is forwarded to |
+
+## Changing an AI plan
+
+After upgrading a plan, raise that provider's numbers in the env file on the server: `<PROVIDER>_DAILY_REQUESTS`,
+`<PROVIDER>_MAX_INPUT_TOKENS` and `<PROVIDER>_MAX_OUTPUT_TOKENS`, and `CV_MAX_TOKENS` if longer CVs should be accepted.
+Then restart the API: `docker compose up -d api` in `~/cv-chatbot`. No code change is needed. Paid plans charge per
+token, so keep the limits at a level you are willing to pay for.
+
+## Deploy
+
+The web app is deployed by Vercel from `main`. The API is deployed by `deploy.yml` after CI passes on `main`: it builds
+the image, pushes it to GHCR, and starts it on the server over SSH. If a check on the real services fails, see
+`deploy/fallbacks.md`.
+
+Checklist for the first deployment:
+
+- [ ] Groq: Zero Data Retention turned on (keep a screenshot).
+- [ ] AWS: a budget alarm at 1 USD; read the account's free-plan status (the current free plan is credit based).
+- [ ] Provider consoles: read the real free-plan limits and set the `*_DAILY_REQUESTS` values from them.
+- [ ] Server: a free-tier instance with Docker, the Compose plugin and a swap file; ports 22 (key only), 80 and 443 open.
+- [ ] Server: the env file at `~/cv-chatbot/.env`.
+- [ ] GitHub secrets `EC2_HOST`, `EC2_SSH_KEY` and `EC2_KNOWN_HOSTS` (the output of `ssh-keyscan <server>`); variable
+      `DEPLOY_ENABLED=true`; `main` as the default branch.
+- [ ] Vercel: root directory `apps/web`, production branch `main`, preview deployments off, variables `API_ORIGIN` and
+      `PROXY_SHARED_SECRET`.
+- [ ] Before a demo: check the remaining quota of each provider.
+
+## Take it down
+
+- [ ] Terminate the instance and release the Elastic IP.
+- [ ] Revoke the provider keys and the SSH key, and delete the GitHub secrets and the Vercel project.
+
+## Next steps
+
+Postgres for call records, provider settings and prompt versions; an admin page; export of the review; a Playwright run of
+the full journey. Later ideas and what each would change are in §15 of the design.

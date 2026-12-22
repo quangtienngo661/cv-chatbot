@@ -786,14 +786,14 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
 - README: what it does, screenshot, setup in under 5 commands with `AI_STUB=1`, architecture diagram, key decisions with
   trade-offs, what each test proves (a canary detects leakage, not hijacking), env table, deploy checklist (spec §13.5), teardown
   checklist (terminate the instance, release the Elastic IP, revoke keys), next steps. `AI_USAGE.md`: tools and parts; leave the "rejected or fixed AI output" example for the owner, clearly marked.
-- [ ] `docs-check` script in `pnpm test`: every `pnpm <script>` named in `README.md` and `CLAUDE.md` exists in `package.json`,
+- [x] `docs-check` script in `pnpm test`: every `pnpm <script>` named in `README.md` and `CLAUDE.md` exists in `package.json`,
       every variable in `.env.example` is in the README table and the reverse, the AI limits in `.env.example` equal the defaults in
       `tuning.ts`, and every repo-relative path in backticks
       exists. Skip pnpm built-ins (`install`, `dlx`, `exec`), globs, `~` paths and paths matched by `.gitignore`. Break one of
       each on purpose to see it fail, then run it in a fresh clone.
-- [ ] `docker compose -f deploy/docker-compose.yml config` is valid; `caddy validate` passes in the Caddy image.
-- [ ] Update `CLAUDE.md` with the `write-claude-md` skill: real commands and structure.
-- [ ] Commit `chore(deploy): add deployment files and p0 docs`. Open the PR for Milestone 6.
+- [x] `docker compose -f deploy/docker-compose.yml config` is valid; `caddy validate` passes in the Caddy image.
+- [x] Update `CLAUDE.md` with the `write-claude-md` skill: real commands and structure.
+- [x] Commit `chore(deploy): add deployment files and p0 docs`. Open the PR for Milestone 6.
 
 ### STOP 1: independent review of P0
 
