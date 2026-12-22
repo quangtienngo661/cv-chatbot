@@ -1,5 +1,7 @@
 # The API image. Build from the repository root: docker build -f deploy/api.Dockerfile .
 FROM node:24-slim AS build
+# Prisma picks its schema engine by the OpenSSL it finds while installing.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /repo
@@ -13,6 +15,12 @@ COPY apps/api apps/api
 RUN pnpm --filter "@cvf/api..." build
 # The built API with its production dependencies, and nothing else.
 RUN pnpm --filter @cvf/api --prod deploy --legacy /prod
+
+# Applies the migrations and seeds the database, then exits. It keeps the Prisma CLI that the API image leaves out.
+FROM build AS migrate
+WORKDIR /repo/apps/api
+USER node
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node_modules/.bin/prisma db seed"]
 
 FROM node:24-slim
 ENV NODE_ENV=production

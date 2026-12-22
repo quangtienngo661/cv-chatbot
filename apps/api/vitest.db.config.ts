@@ -5,7 +5,8 @@ export default defineConfig({
   test: {
     globals: true,
     include: ['test/db/**/*.spec.ts'],
-    testTimeout: 30_000,
+    // Some tests run the Prisma CLI, which is slow on a busy machine.
+    testTimeout: 90_000,
     // The first run downloads the Postgres image.
     hookTimeout: 180_000,
     fileParallelism: false,

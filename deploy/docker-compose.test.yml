@@ -3,9 +3,29 @@
 name: cvf-test
 
 services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment: { POSTGRES_USER: cvf, POSTGRES_PASSWORD: e2e-only, POSTGRES_DB: cvf }
+    tmpfs: ['/var/lib/postgresql']
+    healthcheck:
+      # Over TCP: the server that initialises an empty volume listens on the socket only.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'cvf', '-d', 'cvf']
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build: { context: .., dockerfile: deploy/api.Dockerfile, target: migrate }
+    environment:
+      DATABASE_URL: postgresql://cvf:e2e-only@postgres:5432/cvf
+    depends_on:
+      postgres: { condition: service_healthy }
+
   api:
     build: { context: .., dockerfile: deploy/api.Dockerfile }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
     environment:
+      DATABASE_URL: postgresql://cvf:e2e-only@postgres:5432/cvf
       # The API refuses to use the stub when NODE_ENV is production.
       NODE_ENV: test
       AI_STUB: '1'

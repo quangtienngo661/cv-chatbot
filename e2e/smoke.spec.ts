@@ -23,13 +23,14 @@ const test = base.extend<{ noConsoleErrors: void }>({
 });
 
 const compose = fileURLToPath(new URL('../deploy/docker-compose.test.yml', import.meta.url));
-/** The API's own record of its calls to the AI services: one JSON line each. */
-const calls = (...fields: string[]) =>
-  execFileSync('docker', ['compose', '--file', compose, 'logs', '--no-log-prefix', 'api'], { encoding: 'utf8' })
-    .split('\n')
-    .filter((line) => fields.every((field) => line.includes(field))).length;
-const abortedCalls = () => calls('"outcome":"aborted"');
-const reviewsByTheSecondService = () => calls('"provider":"cloudflare"', '"kind":"review"', '"outcome":"ok"');
+/** How many rows the API's record of its calls to the AI services holds that match, read from its database. */
+const calls = (where: string) => {
+  const query = `SELECT count(*) FROM ai_calls WHERE ${where}`;
+  const psql = ['exec', '--no-TTY', 'postgres', 'psql', '--username', 'cvf', '--dbname', 'cvf', '-tAc', query];
+  return Number(execFileSync('docker', ['compose', '--file', compose, ...psql], { encoding: 'utf8' }));
+};
+const abortedCalls = () => calls("outcome = 'aborted'");
+const reviewsByTheSecondService = () => calls("provider = 'cloudflare' AND kind = 'review' AND outcome = 'ok'");
 
 /** What every screen has to satisfy. */
 async function expectGoodScreen(page: Page) {
