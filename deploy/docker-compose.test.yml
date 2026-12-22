@@ -32,6 +32,10 @@ services:
       AI_STUB_DELAY_MS: '60'
       PROXY_SHARED_SECRET: e2e-only-not-a-secret
       WEB_ORIGIN: http://localhost:3100
+      # An admin that exists in this stack only; the password is in e2e/journey.spec.ts. $$ is one $ to Compose.
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD_HASH: '$$argon2id$$v=19$$m=65536,t=3,p=4$$NkSugN5kcat+uselQ2SjzA$$0A3rAV+5apDAb+NI4ix1WGe/pmU5i3o5+JqXDtyGzyo'
+      SESSION_SECRET: e2e-only-not-a-secret
     healthcheck:
       test:
         [

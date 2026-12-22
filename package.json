@@ -14,6 +14,7 @@
     "typecheck": "pnpm build:shared && pnpm -r typecheck",
     "test": "pnpm build:shared && node scripts/docs-check.mjs && pnpm -r test",
     "format": "prettier --write .",
+    "test:e2e": "pnpm --filter @cvf/e2e full",
     "test:e2e:smoke": "pnpm --filter @cvf/e2e smoke",
     "eval:live": "node scripts/eval.mjs",
     "admin:hash": "node apps/api/scripts/admin-hash.mjs",
