@@ -124,7 +124,7 @@ App Router, `src/`), `packages/shared/*`, `.github/workflows/ci.yml`; test `apps
       excludes `test/db/**`.
 - [x] In a **fresh clone** (no `dist/`, no `next-env.d.ts`) run `pnpm install && pnpm lint && pnpm typecheck && pnpm test &&
       pnpm build`: all exit 0.
-- [ ] Commit `chore(repo): scaffold workspace, apps and ci`. Push, open the PR, wait for green, merge.
+- [x] Commit `chore(repo): scaffold workspace, apps and ci`. Push, open the PR, wait for green, merge.
 
 ## Milestone 2: Contracts, CV parsing, security (branch `feat/api-core`)
 
@@ -196,13 +196,13 @@ export const ChatEventSchema       // discriminated by `event`: meta | delta | d
 | `NOT_FOUND` | 404 | no | This address doesn't exist. |
 | `INTERNAL_ERROR` | 500 | no | Something went wrong on our side. |
 
-- [ ] Tests: `estimateTokens('')` is 0, `'abcd'` is 2; with
+- [x] Tests: `estimateTokens('')` is 0, `'abcd'` is 2; with
       `{ maxCvTokens: 3000, maxHistoryPairs: 4 }`, `CvTextSchema` accepts 200 and 9000 characters, rejects 199 and 9001; with
       `maxCvTokens: 6000` it accepts 18000;
       `ReviewSchema` rejects 2 strengths, 4 rewrites, an extra key and a `detail` of 601 characters; `ChatRequestSchema` rejects a history starting with
       `assistant`, two `user` in a row, 10 messages, a question of 1001 characters and one of only spaces;
       `consentedProviders` rejects `[]`, `['openai']` and a duplicate.
-- [ ] Commit `feat(shared): add contracts, limits and error codes`.
+- [x] Commit `feat(shared): add contracts, limits and error codes`.
 
 ### Task 3: API bootstrap, config and errors
 
