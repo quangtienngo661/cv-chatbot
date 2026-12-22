@@ -585,14 +585,14 @@ export class InFlight<T> { run(key: string, bodyHash: string, caller: AbortSigna
 - Header `Idempotency-Key` must be a UUID, else `VALIDATION_FAILED`. It is the `requestId`. Same key with another body hash →
   `IDEMPOTENCY_MISMATCH`. The entry is removed when the work settles. The work is aborted when the last caller has left.
 - The controller creates the caller's signal from `res.on('close')` when `!res.writableFinished`.
-- [ ] Tests: two concurrent equal requests → one provider call, equal results; the same key after completion → a second
+- [x] Tests: two concurrent equal requests → one provider call, equal results; the same key after completion → a second
       call; first caller leaves → work continues and the second gets the result; both leave → the work's signal is aborted;
       a rejected work rejects both and clears the entry.
-- [ ] Flow tests (supertest, stub adapters, memory sink): parse a generated PDF → review → 200 matching
+- [x] Flow tests (supertest, stub adapters, memory sink): parse a generated PDF → review → 200 matching
       `ReviewResponseSchema`; the CV plus `[[stub:groq=503]]` → `provider: 'cloudflare'`; `[[stub:groq=canary]][[stub:cloudflare=canary]]`
       → 502 `INJECTION_SUSPECTED`; `consentedProviders: ['gemini']` → 409 `NOTICE_CHANGED`; 9001 characters → 400; after all of
       these, a marker word placed in the CV appears in no telemetry row and no captured log line.
-- [ ] Commit `feat(review): add the review endpoint`.
+- [x] Commit `feat(review): add the review endpoint`.
 
 ### Task 12: `POST /chat` over SSE
 
@@ -615,16 +615,16 @@ export const PING = ': ping\n\n'
   text/event-stream`, `cache-control: no-store, no-transform`, flushes the headers and pings every 10 s; later failures
   become one `error` event. Always end the response and clear the ping timer.
 - `meta` gets a fresh `requestId` (UUID).
-- [ ] Tests: `trimHistory` with 4 pairs that fit returns them unchanged, including an assistant message of 3000 characters; over
+- [x] Tests: `trimHistory` with 4 pairs that fit returns them unchanged, including an assistant message of 3000 characters; over
       budget, 1201 characters become the first 1200 + `…`, or `…` + the last 1200 when `incomplete`; still over budget drops whole
       pairs from the front, down to `[]`. With default limits, a 9000-character CV, a review with every field at its
       maximum and a 1000-character question, `buildPrompt(5000)` is not `null`; `formatEvent` output for text
       with a newline keeps `data:` on one line.
-- [ ] Flow tests: event order `meta, delta…, done`; the exact `cache-control` value; `[[stub:groq=503]]` in the question →
+- [x] Flow tests: event order `meta, delta…, done`; the exact `cache-control` value; `[[stub:groq=503]]` in the question →
       `meta.provider` is `cloudflare`; `cut` → deltas, then `error` `STREAM_INTERRUPTED` with `retryable: true`; `canary` →
       `INJECTION_SUSPECTED`; client disconnects after the first delta → the telemetry row says `aborted` within 1 s; a forged
       `review` with an extra key → 400; with `CHAT_HISTORY_PAIRS=6` a history of 12 messages is accepted and 14 rejected.
-- [ ] Commit `feat(chat): stream follow-up answers over sse`. Open the PR for Milestone 4.
+- [x] Commit `feat(chat): stream follow-up answers over sse`. Open the PR for Milestone 4.
 
 ## Milestone 5: Web app (branch `feat/web`)
 
