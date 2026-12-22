@@ -585,14 +585,14 @@ export class InFlight<T> { run(key: string, bodyHash: string, caller: AbortSigna
 - Header `Idempotency-Key` must be a UUID, else `VALIDATION_FAILED`. It is the `requestId`. Same key with another body hash →
   `IDEMPOTENCY_MISMATCH`. The entry is removed when the work settles. The work is aborted when the last caller has left.
 - The controller creates the caller's signal from `res.on('close')` when `!res.writableFinished`.
-- [ ] Tests: two concurrent equal requests → one provider call, equal results; the same key after completion → a second
+- [x] Tests: two concurrent equal requests → one provider call, equal results; the same key after completion → a second
       call; first caller leaves → work continues and the second gets the result; both leave → the work's signal is aborted;
       a rejected work rejects both and clears the entry.
-- [ ] Flow tests (supertest, stub adapters, memory sink): parse a generated PDF → review → 200 matching
+- [x] Flow tests (supertest, stub adapters, memory sink): parse a generated PDF → review → 200 matching
       `ReviewResponseSchema`; the CV plus `[[stub:groq=503]]` → `provider: 'cloudflare'`; `[[stub:groq=canary]][[stub:cloudflare=canary]]`
       → 502 `INJECTION_SUSPECTED`; `consentedProviders: ['gemini']` → 409 `NOTICE_CHANGED`; 9001 characters → 400; after all of
       these, a marker word placed in the CV appears in no telemetry row and no captured log line.
-- [ ] Commit `feat(review): add the review endpoint`.
+- [x] Commit `feat(review): add the review endpoint`.
 
 ### Task 12: `POST /chat` over SSE
 
