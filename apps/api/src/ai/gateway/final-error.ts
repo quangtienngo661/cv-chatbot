@@ -26,6 +26,8 @@ export function finalError(i: {
     return 'ALL_PROVIDERS_FAILED';
   })();
 
-  const earliest = Math.min(...blocks.map((b) => b.until));
-  return new ApiError(code, blocks.length > 0 ? Math.ceil((earliest - i.now) / 1000) : undefined);
+  // While a provider is still open, a quota block says nothing about when to try again: its end is up to a day away.
+  const waits = allBlocked ? blocks : blocks.filter((b) => b.reason === 'rate_limit');
+  const earliest = Math.min(...waits.map((b) => b.until));
+  return new ApiError(code, waits.length > 0 ? Math.ceil((earliest - i.now) / 1000) : undefined);
 }
