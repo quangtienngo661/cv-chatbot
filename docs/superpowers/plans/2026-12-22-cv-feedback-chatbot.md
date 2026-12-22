@@ -895,9 +895,9 @@ export function verifySession(cookie: string, secret: string, now: number): { su
 ### Task 24: Admin pages
 
 - `/admin/login`, `/admin`, `/admin/providers`, `/admin/prompts` as spec §10.2, `robots: noindex`. A 401 anywhere returns to login.
-- [ ] Component tests: wrong password message; enabling Gemini shows the notice warning before saving; a save rule failure lists the
+- [x] Component tests: wrong password message; enabling Gemini shows the notice warning before saving; a save rule failure lists the
       failed rules and keeps the text; the active version is marked; an empty call list says `No AI calls yet.`
-- [ ] Commit `feat(web): add admin pages`.
+- [x] Commit `feat(web): add admin pages`.
 
 ### Task 25: Export the review
 

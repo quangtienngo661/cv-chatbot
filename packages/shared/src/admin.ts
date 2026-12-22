@@ -98,3 +98,4 @@ export type AdminPrompts = z.infer<typeof AdminPromptsSchema>;
 /** The length rule for a prompt has its own message, so this limit only keeps the request small. */
 export const SavePromptSchema = z.strictObject({ body: z.string().max(20_000) });
 export type SavePrompt = z.infer<typeof SavePromptSchema>;
+export type PromptKind = z.infer<typeof PromptKindSchema>;
