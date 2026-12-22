@@ -797,7 +797,7 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
 
 ### STOP 1: independent review of P0
 
-- [ ] Report to the owner: commits, output of `pnpm test` and `pnpm test:e2e:smoke`, known gaps. Wait for the owner, who has an
+- [x] Report to the owner: commits, output of `pnpm test` and `pnpm test:e2e:smoke`, known gaps. Wait for the owner, who has an
       independent reviewer check the work. Fix confirmed findings; a defect fix is two commits (red test, then fix).
 
 ## Milestone 7: P1 (branch `feat/persistence`)
@@ -924,13 +924,13 @@ export function verifySession(cookie: string, secret: string, now: number): { su
 
 ### STOP 2: independent review of P1 and P2
 
-- [ ] As STOP 1.
+- [x] As STOP 1.
 
 ## Milestone 9: Real services
 
 ### Task 28: STOP and ask for keys (no later than the morning of 2026-12-26)
 
-- [ ] Give the owner a checklist, one line per variable in `.env.example`: where to get it, where to put it (local env file, EC2,
+- [x] Give the owner a checklist, one line per variable in `.env.example`: where to get it, where to put it (local env file, EC2,
       Vercel, GitHub Secrets), and how to generate the random ones. Accounts: Groq (turn on Zero Data Retention, read the free
       limits in the console), Cloudflare, Vercel, AWS (free-plan status, $1 budget alarm, instance, Elastic IP), DuckDNS.
       The owner fills them in; values are never pasted into chat. Point out: `DATABASE_URL` uses host `postgres` on EC2, and the
