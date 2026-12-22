@@ -91,10 +91,10 @@ Unit tests sit next to the file as `*.spec.ts(x)`.
 
 ### Task 0: Preflight
 
-- [ ] `git fetch`, then `git cat-file -e origin/dev:docs/superpowers/plans/2026-12-22-cv-feedback-chatbot.md`. If there is no
+- [x] `git fetch`, then `git cat-file -e origin/dev:docs/superpowers/plans/2026-12-22-cv-feedback-chatbot.md`. If there is no
       remote, no `dev`, or this plan is not on it, stop and ask the owner.
-- [ ] `docker info` answers. If not, ask the owner to start Docker Desktop; Tasks 1–16 can proceed meanwhile.
-- [ ] Create `feat/scaffold` from `origin/dev`.
+- [x] `docker info` answers. If not, ask the owner to start Docker Desktop; Tasks 1–16 can proceed meanwhile.
+- [x] Create `feat/scaffold` from `origin/dev`.
 
 ### Task 1: Workspace, app skeletons and CI
 
@@ -112,17 +112,17 @@ App Router, `src/`), `packages/shared/*`, `.github/workflows/ci.yml`; test `apps
 | `test` | build `@cvf/shared`, then `pnpm -r test` (`vitest run`) |
 | `dev` | `node scripts/dev.mjs` (Task 3); until then shared in watch mode, API on 3001, web on 3000 |
 
-- [ ] `@cvf/shared` is ESM, built with `tsc` to `dist/`, `exports` pointing at `dist/index.js` and `dist/index.d.ts`.
-- [ ] Approve pnpm build scripts only for packages that need them (`argon2`, `prisma`, `@prisma/engines` when added).
-- [ ] Test that dependency injection works under Vitest without explicit tokens: a module with `class A {}` and
+- [x] `@cvf/shared` is ESM, built with `tsc` to `dist/`, `exports` pointing at `dist/index.js` and `dist/index.d.ts`.
+- [x] Approve pnpm build scripts only for packages that need them (`argon2`, `prisma`, `@prisma/engines` when added).
+- [x] Test that dependency injection works under Vitest without explicit tokens: a module with `class A {}` and
       `@Injectable() class B { constructor(readonly a: A) {} }` gives `moduleRef.get(B).a` as an instance of `A`. If it
       fails, decorator metadata is not emitted in tests: add `unplugin-swc` to the API's Vitest config.
-- [ ] `ci.yml` on `push` and `pull_request`: job `checks` = checkout → pnpm + Node 24 with cache →
+- [x] `ci.yml` on `push` and `pull_request`: job `checks` = checkout → pnpm + Node 24 with cache →
       `pnpm install --frozen-lockfile` → lint → typecheck → test → build. Add
       `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`.
-- [ ] Set `passWithNoTests: true` in shared and web, and remove it in Tasks 2 and 13. The API's default Vitest config
+- [x] Set `passWithNoTests: true` in shared and web, and remove it in Tasks 2 and 13. The API's default Vitest config
       excludes `test/db/**`.
-- [ ] In a **fresh clone** (no `dist/`, no `next-env.d.ts`) run `pnpm install && pnpm lint && pnpm typecheck && pnpm test &&
+- [x] In a **fresh clone** (no `dist/`, no `next-env.d.ts`) run `pnpm install && pnpm lint && pnpm typecheck && pnpm test &&
       pnpm build`: all exit 0.
 - [ ] Commit `chore(repo): scaffold workspace, apps and ci`. Push, open the PR, wait for green, merge.
 
