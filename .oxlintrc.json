@@ -8,5 +8,5 @@
     "node": true,
     "browser": true
   },
-  "ignorePatterns": ["docs/**", "**/dist/**", "**/.next/**", "**/next-env.d.ts"]
+  "ignorePatterns": ["docs/**", "**/dist/**", "**/.next/**", "**/next-env.d.ts", "apps/api/src/generated/**"]
 }

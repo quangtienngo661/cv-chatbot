@@ -36,7 +36,8 @@ one in `apps/api/src/config/tuning.ts`.
 
 pnpm 11.6 workspace, Node 24, TypeScript 6.0. API: NestJS 12 (ESM), zod 4, unpdf, the `openai` package as HTTP client
 only. Web: Next.js 16.5.3, React 19, Tailwind 4, react-markdown. Tests: Vitest 4.1, Testing Library, Playwright with
-axe. Lint: oxlint (type aware) and Prettier. No database yet.
+axe. Lint: oxlint (type aware) and Prettier. Database: Prisma 7.10 (pinned) on PostgreSQL 18; the API does not use it
+yet.
 
 ## Layout
 
@@ -45,7 +46,8 @@ axe. Lint: oxlint (type aware) and Prettier. No database yet.
 | `packages/shared/` | The single copy of every contract: schemas, limits, error codes and their messages |
 | `apps/api/src/ai/` | Provider adapters and the gateway (retry, cooldown, budget, fallback) |
 | `apps/api/src/prompts/` | Prompt text and assembly (data envelopes, canary) |
-| `apps/api/test/` | HTTP flow tests with stub providers |
+| `apps/api/prisma/` | Schema, migrations (two constraints are written by hand) and seed |
+| `apps/api/test/` | HTTP flow tests with stub providers; `apps/api/test/db/` needs Docker |
 | `apps/web/src/features/` | One folder per part of the screen: upload, review, chat, session, privacy |
 | `apps/web/src/proxy.ts` | Forwards `/api/*` to the API and sets the content security policy |
 | `deploy/` | Images, the production and test Compose stacks, Caddyfile, `deploy/fallbacks.md` |
@@ -60,13 +62,14 @@ pnpm test             # docs check, then all unit, flow and component tests; nee
 pnpm lint
 pnpm typecheck
 pnpm build
+pnpm test:db          # needs Docker: migrations, seed and queries on a real Postgres
 pnpm test:e2e:smoke   # needs Docker; first run: pnpm --filter @cvf/e2e exec playwright install chromium
 pnpm format
 ```
 
 One test file: `pnpm build:shared`, then `pnpm --filter @cvf/api exec vitest run src/ai/gateway/policy.spec.ts`.
 
-CI (`.github/workflows/ci.yml`) runs the jobs `checks` and `e2e`. The branch ruleset requires `checks` by that name.
+CI (`.github/workflows/ci.yml`) runs the jobs `checks`, `db` and `e2e`. The branch ruleset requires `checks` by that name.
 
 ## Rules that are easy to break
 

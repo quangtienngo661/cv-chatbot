@@ -814,11 +814,11 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
   database.
 - `prisma/seed.ts` inserts the three provider rows and prompt v1 of each kind, skipping existing ones.
 - `PrismaService` connects lazily; with no `DATABASE_URL` the DB module provides the code defaults and `/health` says `disabled`.
-- [ ] `pnpm test:db` (Testcontainers, separate Vitest config, not in `pnpm test`): after `migrate deploy` on an empty database
+- [x] `pnpm test:db` (Testcontainers, separate Vitest config, not in `pnpm test`): after `migrate deploy` on an empty database
       both constraints exist in `pg_indexes` / `pg_constraint`; a second active review prompt is rejected; seeding twice
       leaves 3 providers and 2 prompt versions.
-- [ ] With no `DATABASE_URL`, `pnpm typecheck && pnpm test && pnpm build` still pass in a fresh clone.
-- [ ] CI job `db`. Commit `feat(db): add schema, migrations and seed`.
+- [x] With no `DATABASE_URL`, `pnpm typecheck && pnpm test && pnpm build` still pass in a fresh clone.
+- [x] CI job `db`. Commit `feat(db): add schema, migrations and seed`.
 
 ### Task 19: Telemetry, settings and prompts from the database
 

@@ -3,6 +3,7 @@
 **/.next
 **/dist
 **/*.tsbuildinfo
+apps/api/src/generated
 **/.env
 **/.env.*
 .git

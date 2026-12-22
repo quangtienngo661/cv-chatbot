@@ -43,6 +43,7 @@ Then open http://localhost:3000. To use real AI services, copy `.env.example` to
 | `pnpm typecheck` | Type check of every package | Nothing |
 | `pnpm build` | Builds every package | Network, for the web font |
 | `pnpm test:e2e:smoke` | Browser journey at 360 px and 1280 px against the built apps | Docker, and once `pnpm --filter @cvf/e2e exec playwright install chromium` |
+| `pnpm test:db` | Migrations, seed and queries on a real Postgres | Docker |
 | `pnpm format` | Formats the code | Nothing |
 
 ## Architecture

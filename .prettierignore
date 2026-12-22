@@ -3,3 +3,4 @@ docs
 docs-vi
 *.md
 .superpowers
+apps/api/src/generated

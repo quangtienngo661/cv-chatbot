@@ -7,3 +7,10 @@ packages:
 allowBuilds:
   sharp: false
   unrs-resolver: false
+  # Prisma downloads its query engine and schema engine here; `tsx` runs on esbuild's binary.
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  cpu-features: false
+  ssh2: false
+  protobufjs: false
