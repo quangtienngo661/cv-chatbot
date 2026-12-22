@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { makePdf } from '../../test/fixtures/pdf.js';
+import { makeDensePdf, makePdf } from '../../test/fixtures/pdf.js';
 import type { ApiError } from '../common/api-error.js';
 import { loadAiLimits } from '../config/env.js';
 import { CvService, normaliseText } from './cv.service.js';
@@ -112,6 +112,27 @@ describe('CvService', () => {
     const service = new CvService(new UnpdfParser(), limits);
     expect(await codeOf(service.parse(await makePdf({ text: '' })))).toBe('CV_NO_TEXT');
   });
+});
+
+describe('a PDF that takes too long to read', () => {
+  it('is given up on in time, while the rest of the API keeps answering', async () => {
+    const dense = makeDensePdf(40);
+    expect(dense.length).toBeLessThan(MB4);
+    let longestGap = 0;
+    let last = performance.now();
+    const beat = setInterval(() => {
+      longestGap = Math.max(longestGap, performance.now() - last);
+      last = performance.now();
+    }, 20);
+
+    const code = await codeOf(new CvService(new UnpdfParser(), limits, 1000).parse(dense));
+    // One more beat, so that a stall at the very end is measured too.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    clearInterval(beat);
+
+    expect(code).toBe('CV_UNREADABLE');
+    expect(longestGap).toBeLessThan(500);
+  }, 60_000);
 });
 
 describe('normaliseText', () => {
