@@ -259,20 +259,20 @@ export const TUNING = {
 } as const
 ```
 
-- [ ] Tests: `loadEnv` throws when `AI_STUB=1` with `NODE_ENV=production`, and the message contains `AI_STUB`; it throws
+- [x] Tests: `loadEnv` throws when `AI_STUB=1` with `NODE_ENV=production`, and the message contains `AI_STUB`; it throws
       naming `PROXY_SHARED_SECRET` when absent; `GROQ_API_KEY=''` gives `undefined`. A thrown `ApiError('RATE_LIMITED', 12)`
       gives status 503 and body `{ error: { code: 'RATE_LIMITED', message: …, retryable: true, retryAfterSeconds: 12 } }`.
       An unknown `Error('secret detail')` gives 500 `INTERNAL_ERROR`, and neither the body nor the captured log contains
       `secret detail` (log the error class and request id only). Every response has `cache-control: no-store`.
       `GET /health` gives 200 `{ status: 'ok', db: 'disabled' }`.
-- [ ] The filter also maps framework errors, never copying their message: 413 on `/cv/parse` → `CV_TOO_LARGE`; other 413 and
+- [x] The filter also maps framework errors, never copying their message: 413 on `/cv/parse` → `CV_TOO_LARGE`; other 413 and
       400 → `VALIDATION_FAILED`; 404 → `NOT_FOUND`; 429 → `TOO_MANY_REQUESTS`. Tests: malformed JSON → 400; an unknown route → 404
       `NOT_FOUND`; a 600 kB JSON body → `VALIDATION_FAILED`.
-- [ ] Tests for `loadAiLimits`: nothing set → the defaults; `GROQ_MAX_OUTPUT_TOKENS=4000` changes only Groq;
+- [x] Tests for `loadAiLimits`: nothing set → the defaults; `GROQ_MAX_OUTPUT_TOKENS=4000` changes only Groq;
       `GROQ_DAILY_REQUESTS=unlimited` → `null`; `299`, `abc` and `-1` throw naming the variable; `CV_MAX_TOKENS=6000` with default
       input limits throws, and with `GROQ_MAX_INPUT_TOKENS=8000` it passes.
 - [ ] `pnpm dev` in a fresh clone starts, and `http://localhost:3001/health` answers.
-- [ ] `createApp` sets `helmet`, disables `x-powered-by`, sets the JSON limit to 512 kB (room for the largest
+- [x] `createApp` sets `helmet`, disables `x-powered-by`, sets the JSON limit to 512 kB (room for the largest
       configurable CV and history), registers the filter.
 - [ ] Commit `feat(api): add config, error format and health check`.
 
