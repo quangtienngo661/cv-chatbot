@@ -14,15 +14,18 @@ export function detail(code: ErrorCode): ApiErrorDetail {
   return { code, message, retryable };
 }
 
-/** The API's own error, or INTERNAL_ERROR when the body is something else, such as a proxy's error page. */
-export function errorFrom(body: string): ApiClientError {
+/**
+ * The API's own error. Any other body comes from something in between: a server error then means the API could not
+ * be reached, which is worth another try.
+ */
+export function errorFrom(body: string, status: number): ApiClientError {
   try {
     const parsed = ErrorBodySchema.safeParse(JSON.parse(body));
     if (parsed.success) return new ApiClientError(parsed.data.error);
   } catch {
     // Not JSON.
   }
-  return new ApiClientError(detail('INTERNAL_ERROR'));
+  return new ApiClientError(detail(status >= 500 ? 'STREAM_INTERRUPTED' : 'INTERNAL_ERROR'));
 }
 
 export const connectionLost = () => new ApiClientError(detail('STREAM_INTERRUPTED'));
