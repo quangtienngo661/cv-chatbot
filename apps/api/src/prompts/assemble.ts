@@ -39,7 +39,7 @@ export function compactReview(r: Review): string {
   });
 }
 
-const line = (m: HistoryMessage) => {
+export const historyLine = (m: HistoryMessage) => {
   const speaker = m.role === 'user' ? 'User' : m.incomplete ? 'Assistant (unfinished)' : 'Assistant';
   return `${speaker}: ${m.content}`;
 };
@@ -59,7 +59,7 @@ export function assembleChat(i: {
     envelope('cv_document', i.secrets, i.cvText),
     envelope('prior_review', i.secrets, i.compact ? compactReview(i.review) : JSON.stringify(i.review)),
   ];
-  if (i.history.length > 0) parts.push(envelope('conversation', i.secrets, i.history.map(line).join('\n')));
+  if (i.history.length > 0) parts.push(envelope('conversation', i.secrets, i.history.map(historyLine).join('\n')));
   return [system(i.body, i.secrets), { role: 'user', content: `${parts.join('\n')}\n\nQuestion: ${i.question}` }];
 }
 
