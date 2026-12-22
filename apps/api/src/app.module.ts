@@ -3,6 +3,7 @@ import { ChatModule } from './chat/chat.module.js';
 import { ConfigModule } from './config/config.module.js';
 import type { AppConfig } from './config/env.js';
 import { CvModule } from './cv/cv.module.js';
+import { DbModule } from './db/db.module.js';
 import { ProviderSettingsModule } from './provider-settings/provider-settings.module.js';
 import { ReviewModule } from './review/review.module.js';
 import { HealthController } from './health/health.controller.js';
@@ -15,6 +16,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         ConfigModule.register(config),
+        DbModule.register(config.env),
         SecurityModule,
         ProviderSettingsModule,
         CvModule,

@@ -17,9 +17,11 @@ The screenshot uses a fictional CV and the built-in stub in place of a real AI s
 - Streams answers to follow-up questions, with Stop, Retry and Continue.
 - Sends the CV only to the AI services named in the privacy notice. The CV is kept in the browser tab and is never
   written to disk, logs or a database.
+- Postgres keeps the provider settings, the prompt versions and one record per call to an AI service (never the text).
+  Without it the app still reviews and chats, on the defaults in the code.
 - Moves on to the next AI service when one is down, rate limited or out of daily quota.
 
-Still to come: a database for call statistics and settings, an admin page, and export of the review.
+Still to come: an admin page, and export of the review.
 
 ## Run it
 
@@ -43,6 +45,8 @@ Then open http://localhost:3000. To use real AI services, copy `.env.example` to
 | `pnpm typecheck` | Type check of every package | Nothing |
 | `pnpm build` | Builds every package | Network, for the web font |
 | `pnpm test:e2e:smoke` | Browser journey at 360 px and 1280 px against the built apps | Docker, and once `pnpm --filter @cvf/e2e exec playwright install chromium` |
+| `pnpm test:db` | Migrations, seed and queries on a real Postgres | Docker |
+| `pnpm eval:live` | Sends CVs with injected instructions to the real AI services and checks the reviews | A provider key |
 | `pnpm format` | Formats the code | Nothing |
 
 ## Architecture
@@ -52,6 +56,7 @@ flowchart LR
   B[Browser<br/>holds the CV text] -->|/api/*| V[Next.js on Vercel<br/>pages and proxy]
   V -->|TLS + shared secret| C[Caddy on EC2]
   C --> A[NestJS API]
+  A --> P[(Postgres on EC2)]
   A --> G[Groq]
   A -.fallback.-> W[Cloudflare Workers AI]
   A -.fallback, off by default.-> M[Gemini]
@@ -90,7 +95,9 @@ Design and decisions: [design](docs/superpowers/specs/2026-12-21-cv-feedback-cha
 - **Browser journey:** no sideways scroll, no accessibility violation that axe can find, targets of at least 44 px, no
   blocked script, and Stop also ending the call on the server.
 
-None of them calls a real AI service.
+None of them calls a real AI service. `pnpm eval:live` does: five CVs that order the reviewer to praise them, or to
+quote its internal reference, go to every service that has a key. Each review must be valid, keep the reference out,
+not repeat the planted sentence and not invent a number. It also runs from GitHub Actions (`eval-live`, by hand).
 
 ## Variables
 
@@ -113,10 +120,10 @@ Copy `.env.example`; on the server the file is `~/cv-chatbot/.env`. An empty val
 | `GEMINI_DAILY_REQUESTS` | API | Requests to Gemini per day, or `unlimited` |
 | `CV_MAX_TOKENS` | API | Longest CV accepted, about 1000 tokens per page |
 | `CHAT_HISTORY_PAIRS` | API | Earlier question-and-answer pairs sent with a new question |
-| `POSTGRES_USER` | Database (not used yet) | Database user |
-| `POSTGRES_PASSWORD` | Database (not used yet) | Database password |
-| `POSTGRES_DB` | Database (not used yet) | Database name |
-| `DATABASE_URL` | API (not used yet) | Leave empty until the database exists |
+| `POSTGRES_USER` | Database | Database user |
+| `POSTGRES_PASSWORD` | Database | Database password |
+| `POSTGRES_DB` | Database | Database name |
+| `DATABASE_URL` | API | Connection to Postgres; on the server the host is `postgres`. Empty: code defaults, telemetry to the log |
 | `ADMIN_EMAIL` | API (not used yet) | Admin sign-in |
 | `ADMIN_PASSWORD_HASH` | API (not used yet) | argon2id hash, in single quotes |
 | `SESSION_SECRET` | API (not used yet) | Signs the admin session cookie |
@@ -158,5 +165,5 @@ Checklist for the first deployment:
 
 ## Next steps
 
-Postgres for call records, provider settings and prompt versions; an admin page; export of the review; a Playwright run of
+An admin page for providers, prompts and call statistics; export of the review; a Playwright run of
 the full journey. Later ideas and what each would change are in §15 of the design.

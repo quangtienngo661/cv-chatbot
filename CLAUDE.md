@@ -15,7 +15,8 @@ Vietnam time**. The owner must be able to explain every line: where a library wo
 fallback, injection defence), write the code ourselves.
 
 **Phase (as of 2026-12-22):** P0 (parse, review, chat, web app, browser tests, deployment files) is built against the
-stub provider. P1 (database) and P2 (admin, export) are not. No real provider has been called and nothing is deployed.
+stub provider, and so is the P1 database. P1's eval and P2 (admin, export) are not. No real provider has been called and
+nothing is deployed.
 The plan's checkboxes show what is done.
 
 ## Read first
@@ -36,7 +37,8 @@ one in `apps/api/src/config/tuning.ts`.
 
 pnpm 11.6 workspace, Node 24, TypeScript 6.0. API: NestJS 12 (ESM), zod 4, unpdf, the `openai` package as HTTP client
 only. Web: Next.js 16.5.3, React 19, Tailwind 4, react-markdown. Tests: Vitest 4.1, Testing Library, Playwright with
-axe. Lint: oxlint (type aware) and Prettier. No database yet.
+axe. Lint: oxlint (type aware) and Prettier. Database: Prisma 7.10 (pinned) on PostgreSQL 18, optional: provider
+settings, prompt versions and call records.
 
 ## Layout
 
@@ -45,12 +47,15 @@ axe. Lint: oxlint (type aware) and Prettier. No database yet.
 | `packages/shared/` | The single copy of every contract: schemas, limits, error codes and their messages |
 | `apps/api/src/ai/` | Provider adapters and the gateway (retry, cooldown, budget, fallback) |
 | `apps/api/src/prompts/` | Prompt text and assembly (data envelopes, canary) |
-| `apps/api/test/` | HTTP flow tests with stub providers |
+| `apps/api/prisma/` | Schema, migrations (two constraints are written by hand) and seed |
+| `apps/api/src/db/` | Database reads cached for 10 s with code defaults behind them, and the telemetry writer |
+| `apps/api/test/` | HTTP flow tests with stub providers; `apps/api/test/db/` needs Docker |
 | `apps/web/src/features/` | One folder per part of the screen: upload, review, chat, session, privacy |
 | `apps/web/src/proxy.ts` | Forwards `/api/*` to the API and sets the content security policy |
 | `deploy/` | Images, the production and test Compose stacks, Caddyfile, `deploy/fallbacks.md` |
 | `e2e/` | Browser journey against the containers |
-| `scripts/` | `scripts/dev.mjs` and `scripts/docs-check.mjs` |
+| `apps/api/eval/` | Injection eval against real services: fixtures, checks, runner |
+| `scripts/` | `scripts/dev.mjs`, `scripts/eval.mjs` and `scripts/docs-check.mjs` |
 
 ## Commands
 
@@ -60,13 +65,15 @@ pnpm test             # docs check, then all unit, flow and component tests; nee
 pnpm lint
 pnpm typecheck
 pnpm build
+pnpm test:db          # needs Docker: migrations, seed and queries on a real Postgres
+pnpm eval:live        # calls the real AI services: needs keys and spends free quota
 pnpm test:e2e:smoke   # needs Docker; first run: pnpm --filter @cvf/e2e exec playwright install chromium
 pnpm format
 ```
 
 One test file: `pnpm build:shared`, then `pnpm --filter @cvf/api exec vitest run src/ai/gateway/policy.spec.ts`.
 
-CI (`.github/workflows/ci.yml`) runs the jobs `checks` and `e2e`. The branch ruleset requires `checks` by that name.
+CI (`.github/workflows/ci.yml`) runs the jobs `checks`, `db` and `e2e`. The branch ruleset requires `checks` by that name.
 
 ## Rules that are easy to break
 
@@ -77,7 +84,7 @@ CI (`.github/workflows/ci.yml`) runs the jobs `checks` and `e2e`. The branch rul
 - In `apps/web/src/proxy.ts`, set the path of the API URL; never resolve a request path against it, or `//host` would
   receive the secret.
 - Model output is rendered only through `apps/web/src/components/ui/markdown.tsx` (no HTML, no images).
-- Don't read, create or print real env files; a hook blocks shell commands that name them. Only `scripts/dev.mjs` loads
+- Don't read, create or print real env files; a hook blocks shell commands that name them. Only `scripts/dev.mjs` and `scripts/eval.mjs` load
   one. `.env.example` is the only env file in git, and `pnpm test` checks it against the README table and `tuning.ts`.
 - Scan the outgoing diff for keys and tokens before every push.
 

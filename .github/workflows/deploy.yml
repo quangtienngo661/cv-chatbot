@@ -35,11 +35,14 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Build and push the API image
+      # Two images from one Dockerfile: the API, and the one that migrates the database.
+      - name: Build and push the images
         run: |
           echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker build --file deploy/api.Dockerfile --tag "$IMAGE:$SHA" .
+          docker build --file deploy/api.Dockerfile --target migrate --tag "$IMAGE:migrate-$SHA" .
           docker push "$IMAGE:$SHA"
+          docker push "$IMAGE:migrate-$SHA"
 
       - name: Set up SSH
         env:
@@ -57,7 +60,8 @@ jobs:
       - name: Pin the version in the stack file
         run: |
           sed -i "s/\${API_TAG:-latest}/$SHA/g" deploy/docker-compose.yml
-          grep -q "cv-chatbot-api:.*$SHA" deploy/docker-compose.yml
+          # Both image lines, the API and the migration.
+          test "$(grep -c "cv-chatbot-api:.*$SHA" deploy/docker-compose.yml)" = 2
 
       - name: Copy the stack files
         run: |
@@ -73,7 +77,11 @@ jobs:
           # shellcheck disable=SC2029
           ssh "$SERVER" 'bash -se' <<'REMOTE'
           cd cv-chatbot
-          docker compose pull < /dev/null
+          trap 'docker logout ghcr.io < /dev/null' EXIT
+          docker compose --profile migrate pull < /dev/null
+          # The database first, then its migrations, and only then the new API.
+          docker compose up -d postgres < /dev/null
+          docker compose run --rm -T migrate < /dev/null
           docker compose up -d --remove-orphans < /dev/null
           check="fetch('http://127.0.0.1:3001/health').then((r) => r.json()).then((h) => \
             process.exit(h.status === 'ok' && (!process.env.DATABASE_URL || h.db === 'ok') ? 0 : 1), () => process.exit(1))"
@@ -81,12 +89,12 @@ jobs:
             if docker compose exec -T api node -e "$check" < /dev/null; then
               # A changed Caddyfile does not restart the container by itself.
               docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null
-              docker logout ghcr.io < /dev/null
+              # Images of earlier versions would fill the small disk after a few deployments.
+              docker image prune --all --force < /dev/null
               exit 0
             fi
             sleep 4
           done
           docker compose logs --tail 50 api < /dev/null
-          docker logout ghcr.io < /dev/null
           exit 1
           REMOTE

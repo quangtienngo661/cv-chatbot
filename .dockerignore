@@ -3,6 +3,7 @@
 **/.next
 **/dist
 **/*.tsbuildinfo
+apps/api/src/generated
 **/.env
 **/.env.*
 .git
@@ -13,3 +14,4 @@ docs-vi
 e2e
 playwright-report
 test-results
+**/dist-eval

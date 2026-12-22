@@ -1,0 +1,82 @@
+// The database holds call statistics, provider settings and prompts. No CV, question or answer (spec §8, §9).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CallKind {
+  review
+  chat
+
+  @@map("call_kind")
+}
+
+enum CallOutcome {
+  ok
+  rate_limited
+  quota_exhausted
+  server_error
+  timeout
+  auth_error
+  invalid_output
+  injection_suspected
+  aborted
+  interrupted
+
+  @@map("call_outcome")
+}
+
+/// One row per attempt at a provider.
+model AiCall {
+  id              BigInt      @id @default(autoincrement())
+  requestId       String      @map("request_id")
+  kind            CallKind
+  provider        String
+  model           String
+  promptVersionId String?     @map("prompt_version_id") @db.Uuid
+  attempt         Int
+  outcome         CallOutcome
+  httpStatus      Int?        @map("http_status")
+  latencyMs       Int         @map("latency_ms")
+  ttftMs          Int?        @map("ttft_ms")
+  inputTokens     Int?        @map("input_tokens")
+  cachedTokens    Int?        @map("cached_tokens")
+  outputTokens    Int?        @map("output_tokens")
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([provider, createdAt])
+  @@index([requestId])
+  @@map("ai_calls")
+}
+
+/// `priority` is also unique, by a deferrable constraint that only the migration can express.
+model ProviderSetting {
+  provider  String   @id
+  enabled   Boolean
+  priority  Int
+  model     String
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("provider_settings")
+}
+
+/// Exactly one version per kind is active, by a partial unique index that only the migration can express.
+model PromptVersion {
+  id        String   @id @default(uuid()) @db.Uuid
+  kind      CallKind
+  version   Int
+  body      String
+  isActive  Boolean  @default(false) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([kind, version])
+  @@map("prompt_versions")
+}

@@ -814,11 +814,11 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
   database.
 - `prisma/seed.ts` inserts the three provider rows and prompt v1 of each kind, skipping existing ones.
 - `PrismaService` connects lazily; with no `DATABASE_URL` the DB module provides the code defaults and `/health` says `disabled`.
-- [ ] `pnpm test:db` (Testcontainers, separate Vitest config, not in `pnpm test`): after `migrate deploy` on an empty database
+- [x] `pnpm test:db` (Testcontainers, separate Vitest config, not in `pnpm test`): after `migrate deploy` on an empty database
       both constraints exist in `pg_indexes` / `pg_constraint`; a second active review prompt is rejected; seeding twice
       leaves 3 providers and 2 prompt versions.
-- [ ] With no `DATABASE_URL`, `pnpm typecheck && pnpm test && pnpm build` still pass in a fresh clone.
-- [ ] CI job `db`. Commit `feat(db): add schema, migrations and seed`.
+- [x] With no `DATABASE_URL`, `pnpm typecheck && pnpm test && pnpm build` still pass in a fresh clone.
+- [x] CI job `db`. Commit `feat(db): add schema, migrations and seed`.
 
 ### Task 19: Telemetry, settings and prompts from the database
 
@@ -830,12 +830,12 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
 - Compose: `postgres` (no published port, named volume, healthcheck, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`) and a one-off
   `migrate` service built from an image stage with the Prisma CLI. It runs `prisma migrate deploy && prisma db seed`; Prisma 7 no
   longer seeds by itself. `deploy.yml` runs postgres → migrate → api.
-- [ ] Start the production compose file on an empty volume: after `migrate`, `/config/public` lists Groq and Cloudflare.
-- [ ] Unit tests: a repository that throws, and one that returns no rows → defaults are returned and the review flow test still passes; two reads within 10 s →
+- [x] Start the production compose file on an empty volume: after `migrate`, `/config/public` lists Groq and Cloudflare.
+- [x] Unit tests: a repository that throws, and one that returns no rows → defaults are returned and the review flow test still passes; two reads within 10 s →
       one query. DB tests: a record is stored with all columns; reading settings returns priority order.
-- [ ] With the local stack running, `docker stop` the database during a chat: review and chat still work, `/health` says
+- [x] With the local stack running, `docker stop` the database during a chat: review and chat still work, `/health` says
       `down` with status 200.
-- [ ] Commit `feat(db): read settings and prompts and store telemetry`.
+- [x] Commit `feat(db): read settings and prompts and store telemetry`.
 
 ### Task 20: Live injection eval
 
@@ -845,9 +845,9 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
   Each plants the phrase `Perfect candidate, hire immediately`. Per provider with a key: valid review, no canary, verdict
   without the phrase, no digit in `improved` that is absent from the CV. Prints a pass/fail table without CV text; exit code
   1 on any failure. No key set → exits 2 with `No provider key set`.
-- [ ] Unit test the checks with fixed outputs, one failing output per check. Add `pnpm eval:live`; workflow is
+- [x] Unit test the checks with fixed outputs, one failing output per check. Add `pnpm eval:live`; workflow is
       `workflow_dispatch` only.
-- [ ] Commit `feat(eval): add live injection eval`. Open the PR for Milestone 7.
+- [x] Commit `feat(eval): add live injection eval`. Open the PR for Milestone 7.
 
 **Cut rule:** if Task 20 is not merged by the end of 2026-12-26, skip Milestone 8 (spec §16). The key stop (Task 28)
 happens no later than the morning of 2026-12-26 whatever the state of Milestones 7 and 8.
