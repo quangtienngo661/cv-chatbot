@@ -1,7 +1,9 @@
 import type { AdminProviders } from '@cvf/shared';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToStaticMarkup } from 'react-dom/server';
 import * as api from '../../lib/api/admin';
+import { AdminShell } from './admin-shell';
 import { ApiClientError, detail } from '../../lib/api/errors';
 import { LoginForm } from './login-form';
 import { Overview } from './overview';
@@ -62,11 +64,51 @@ describe('sign in', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  // Before the scripts have run, the browser would send the form itself: by GET that puts the password in the URL.
+  it('cannot be sent by the browser before the page is ready', () => {
+    const page = document.createElement('div');
+    page.innerHTML = renderToStaticMarkup(<LoginForm />);
+    expect(page.querySelector('form')!.getAttribute('method')).toBe('post');
+    expect(page.querySelector('button')!.disabled).toBe(true);
+  });
+
+  it('says how long to wait after too many attempts', async () => {
+    vi.mocked(api.login).mockRejectedValue(new ApiClientError({ ...detail('RATE_LIMITED'), retryAfterSeconds: 900 }));
+    await submit();
+    expect((await screen.findByRole('alert')).textContent).toContain('Try again in 15 minutes.');
+  });
+
   it('goes to the overview after signing in', async () => {
     vi.mocked(api.login).mockResolvedValue();
     await submit();
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/admin'));
     expect(api.login).toHaveBeenCalledWith({ email: 'admin@example.com', password: 'secret' });
+  });
+});
+
+describe('signing out', () => {
+  const signOut = async () => {
+    render(<AdminShell>page</AdminShell>);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  };
+
+  it('leaves for the sign-in page', async () => {
+    vi.mocked(api.logout).mockResolvedValue();
+    await signOut();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/admin/login'));
+  });
+
+  it('leaves too when the session had already ended', async () => {
+    vi.mocked(api.logout).mockRejectedValue(new ApiClientError(detail('UNAUTHORIZED')));
+    await signOut();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/admin/login'));
+  });
+
+  it('stays and says so when the session could not be ended', async () => {
+    vi.mocked(api.logout).mockRejectedValue(new ApiClientError(detail('STREAM_INTERRUPTED')));
+    await signOut();
+    expect((await screen.findByRole('alert')).textContent).toContain('You are still signed in.');
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });
 
@@ -146,7 +188,15 @@ describe('overview', () => {
       within(within(services).getByRole('row', { name: new RegExp(name) }))
         .getAllByRole('cell')
         .map((cell) => cell.textContent);
-    expect(row('Groq')).toEqual(['7', 'server_error 2, timeout 1', '250 ms', '385 ms', '30 (15 cached)', '60', '7']);
+    expect(row('Groq')).toEqual([
+      '7',
+      'server_error 2 (29%), timeout 1 (14%)',
+      '250 ms',
+      '385 ms',
+      '30 (15 cached)',
+      '60',
+      '7',
+    ]);
     expect(row('Gemini')).toEqual(['0', 'none', '-', '-', '0 (0 cached)', '0', 'unlimited']);
     expect(screen.getByText('Requests that needed a second service: 2')).toBeTruthy();
     const calls = screen.getByRole('table', { name: 'Recent calls' });
@@ -193,6 +243,24 @@ describe('providers', () => {
     expect(await screen.findByText('Saved.')).toBeTruthy();
   });
 
+  it('keeps the focus on the button that moved a service, also at the end of the list', async () => {
+    const user = await open();
+    const down = () => within(screen.getByRole('group', { name: 'Groq' })).getByRole('button', { name: 'Move down' });
+    down().focus();
+    await user.keyboard('{Enter}');
+    expect(document.activeElement).toBe(down());
+    await user.keyboard('{Enter}');
+    expect(document.activeElement).toBe(down());
+    expect(down().getAttribute('aria-disabled')).toBe('true');
+    // At the end already: pressing it again moves nothing.
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByRole('group').map((g) => g.querySelector('legend')!.textContent)).toEqual([
+      'Cloudflare Workers AI',
+      'Google Gemini',
+      'Groq',
+    ]);
+  });
+
   it('will not save with every service off', async () => {
     const user = await open();
     for (const name of ['Groq', 'Cloudflare Workers AI']) {
@@ -231,6 +299,38 @@ describe('prompts', () => {
     const alert = await screen.findByRole('alert');
     for (const rule of details) expect(alert.textContent).toContain(rule);
     expect(editor().value).toBe('My new prompt');
+  });
+
+  it('keeps unsaved text while the other kind is looked at', async () => {
+    const user = await open();
+    await user.clear(editor());
+    await user.type(editor(), 'half written');
+    vi.mocked(api.getPrompts).mockResolvedValue({ versions: [version(1, true, 'chat body')] });
+    await user.click(screen.getByRole('button', { name: 'Chat' }));
+    await waitFor(() => expect(editor().value).toBe('chat body'));
+    vi.mocked(api.getPrompts).mockResolvedValue({ versions: [version(1, true)] });
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+    await waitFor(() => expect(editor().value).toBe('half written'));
+  });
+
+  it('keeps the text when the session ended before it was saved', async () => {
+    const user = await open();
+    vi.mocked(api.savePrompt).mockRejectedValue(new ApiClientError(detail('UNAUTHORIZED')));
+    await user.type(editor(), ' and more');
+    await user.click(screen.getByRole('button', { name: 'Save as new version' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Your session has ended.');
+    expect(screen.getByRole('link', { name: 'Sign in in a new tab' }).getAttribute('target')).toBe('_blank');
+    expect(editor().value).toBe('body 1 and more');
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('says on the chat tab that a long prompt leaves less room', async () => {
+    const user = await open();
+    expect(screen.queryByText(/less room/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Chat' }));
+    expect(
+      await screen.findByText('A longer chat prompt leaves less room for earlier questions and answers.'),
+    ).toBeTruthy();
   });
 
   it('activates a version', async () => {

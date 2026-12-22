@@ -66,6 +66,13 @@ test('an admin turns Groq off, and the next review comes from Cloudflare', async
   try {
     await setGroq(page, false);
     await expectGoodScreen(page);
+    // A button that does nothing looks different from one that does.
+    const background = (name: string) =>
+      page
+        .getByRole('group', { name: 'Groq' })
+        .getByRole('button', { name })
+        .evaluate((button) => getComputedStyle(button).backgroundColor);
+    expect(await background('Move up')).not.toBe(await background('Move down'));
     const before = reviewsByTheSecondService();
     await page.goto('/');
     await expect(page.getByText('Cloudflare Workers AI (not retained or used for training)')).toBeVisible();
@@ -79,4 +86,16 @@ test('an admin turns Groq off, and the next review comes from Cloudflare', async
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
+});
+
+test('cannot send the password by itself before the page is ready', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/admin/login');
+  await page.getByLabel('Email').fill(ADMIN.email);
+  await page.getByLabel('Password').fill(ADMIN.password);
+  await page.getByLabel('Password').press('Enter');
+  await page.waitForTimeout(500);
+  expect(page.url()).not.toContain('password');
+  await context.close();
 });
