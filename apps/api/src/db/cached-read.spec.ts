@@ -35,6 +35,59 @@ describe('cachedRead', () => {
     expect(warn).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps giving the value last read while the database fails', async () => {
+    const load = vi.fn().mockResolvedValueOnce('stored').mockRejectedValue(new TypeError('down'));
+    const { read, warn } = make(load);
+    expect(await read()).toBe('stored');
+    for (let i = 0; i < 2; i++) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await read()).toBe('stored');
+    }
+    expect(warn.mock.calls).toEqual([['test', 'TypeError']]);
+  });
+
+  it('forgets the value last read once the database answers that there is nothing', async () => {
+    const load = vi
+      .fn()
+      .mockResolvedValueOnce('stored')
+      .mockResolvedValueOnce(null)
+      .mockRejectedValue(new Error('down'));
+    const { read } = make(load);
+    expect(await read()).toBe('stored');
+    for (let i = 0; i < 2; i++) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await read()).toBe('code');
+    }
+  });
+
+  // Whoever changed the value clears: the new one has to be in memory before the database can fail.
+  it('reads again at once when cleared', async () => {
+    const load = vi.fn().mockResolvedValueOnce('old').mockResolvedValueOnce('new').mockRejectedValue(new Error('down'));
+    const { read } = make(load);
+    expect(await read()).toBe('old');
+    read.clear();
+    expect(load).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await read()).toBe('new');
+  });
+
+  it('is not taken back by an older read that answers late', async () => {
+    let answerLate: (value: string) => void = () => {};
+    const load = vi
+      .fn<() => Promise<string>>()
+      .mockReturnValueOnce(new Promise((resolve) => (answerLate = resolve)))
+      .mockResolvedValueOnce('new')
+      .mockRejectedValue(new Error('down'));
+    const { read } = make(load);
+    const slow = read();
+    read.clear();
+    await vi.advanceTimersByTimeAsync(0);
+    answerLate('old');
+    await slow;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await read()).toBe('new');
+  });
+
   it('recovers as soon as the next read works', async () => {
     const load = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue('back');
     const { read } = make(load);

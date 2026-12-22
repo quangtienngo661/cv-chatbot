@@ -41,6 +41,7 @@ answer that still reaches the limit gets a Continue button. See decision 39 in t
 | The 10 s limit for reading a PDF could not stop the work: a dense 1.2 MB file blocked the whole API for 112 s | AI review of the finished core flow | PDFs are read in a worker thread that can be stopped (PR #7) |
 | Streamed answers would have appeared all at once, because Next.js compression held them back | A trial run during planning, not reading the code | Stream responses are sent with `no-transform` |
 | The admin password could end up in the page address if the form was sent before the page had loaded fully | AI review of the admin pages | Fixed in PR #9 |
+| The design switched a service the admin had turned off back on while the database was down | AI review of the database and admin work | The owner chose to keep the settings last read (decision 40, PR #11) |
 
 ## Work log
 
@@ -49,7 +50,7 @@ answer that still reaches the limit gets a Continue button. See decision 39 in t
 | 2026-12-21 | Design | Options, spec, decision record | Made the design decisions | AI review of the spec |
 | 2026-12-22 | Mockup and plan | Clickable mockup, 31 tasks | Approved both; limits moved to the environment; answers in English only | Browser checks of the mockup, AI review of the plan |
 | 2026-12-22 | Core flow: upload, review, chat (PRs #1 to #7) | Code, tests, fixes after review | Allowed merging on green CI | CI, browser tests, AI review |
-| 2026-12-22 | Database, injection eval, admin pages, export (PRs #8 and #9) | Code, tests, fixes after review | Allowed merging on green CI | CI, tests on a real Postgres, browser tests, AI review |
+| 2026-12-22 | Database, injection eval, admin pages, export (PRs #8, #9 and #11) | Code, tests, fixes after review | Allowed merging on green CI | CI, tests on a real Postgres, browser tests, AI review |
 
 **Not checked yet (2026-12-22):** no real AI service has been called and nothing is deployed. All results so far come from a
 stand-in for the AI services.

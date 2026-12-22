@@ -24,6 +24,8 @@ export class PrismaSettingsSource implements SettingsSource {
         return settings.length > 0 ? settings : null;
       },
     });
+    // Read at start-up, so that there is a stored value to keep if the database fails before the first request.
+    void this.read();
   }
 
   get(): Promise<ProviderSetting[]> {

@@ -109,7 +109,7 @@ One copy of every contract: request/response schemas, limits and error codes liv
 | `chat` | `POST /chat`: validate body, build context window, stream SSE | `ai`, `prompts` |
 | `ai` | Gateway: provider chain, retry, timeouts, cooldown, daily budget, fallback, telemetry events. One adapter per provider behind one interface | `provider-settings`, `telemetry` |
 | `prompts` | Assemble prompts (canary, data envelopes), validate admin edits, versions | `db` |
-| `provider-settings` | Enabled providers, order, model (DB, cached ~10 s, **code defaults when the DB is unavailable**), model allowlist (code) | `db` |
+| `provider-settings` | Enabled providers, order, model (DB, cached ~10 s; **while the DB is unavailable, the values last read**, or code defaults if nothing has been read), model allowlist (code) | `db` |
 | `telemetry` | Write `ai_calls` through a `TelemetrySink`; falls back to the logger when the DB is unavailable; failures never surface to users | `db` |
 | `admin` | Login, signed session cookie, `/admin/*` endpoints, stats queries | `prompts`, `provider-settings`, `telemetry` |
 | `db` | Prisma client (ESM, `@prisma/adapter-pg`), migrations, seed | Postgres |
@@ -444,9 +444,12 @@ Reloading the page also clears the CV; `beforeunload` warns first.
 
 - **Prisma 7 specifics** (VERIFIED in the upgrade guide): ESM client with `provider = "prisma-client"` and an `output`
   path, `@prisma/adapter-pg` driver adapter, `prisma.config.ts`; `.env` is not loaded automatically.
-- **Empty tables** count as "no data": settings and prompts then use the code defaults, as when the DB is unavailable.
+- **Empty tables** count as "no data": settings and prompts then use the code defaults.
+- **DB unavailable** (decision 40): the settings and prompts last read stay in use, so a provider the admin turned off
+  stays off. The API reads both at start-up and again after an admin change. The code defaults are used only while
+  nothing has been read since the start.
 - **Seed** (run by the deploy after the migrations; Prisma 7 does not seed by itself): Groq (1, enabled), Cloudflare (2, enabled), Gemini (3, disabled); review and chat prompt v1 from files in
-  `apps/api/src/prompts/seed/`. The same values are the code defaults used when the DB is unavailable.
+  `apps/api/src/prompts/seed/`. The same values are the code defaults.
 - **Migrations:** Prisma Migrate, files committed and read before commit.
 - **Backup:** `scripts/db-backup.sh` runs `pg_dump` on EC2 over SSH and copies the dump to the operator's machine.
   Restore is tested once into a fresh container; steps in the README. No CVs in the data; the system is torn down
@@ -531,7 +534,7 @@ packages** (NestJS 12's ESM template ships Vitest, VERIFIED in `@nestjs/schemati
 
 | Command | Scope | Needs |
 |---|---|---|
-| `pnpm test` | **API unit:** prompt assembly (envelopes, byte-identical system message with/without injection, tag neutralisation, canary substitution), prompt save validation, gateway (one test per row of §6.3, stub adapters, fake timers), cooldowns incl. until-UTC-midnight, daily budget, consent filtering, context window and token trimming, CV validation per §5 row incl. page cap, idempotency (two concurrent same-key requests → one provider call; different body → 409; abort only when all waiters leave), DTO limits on `/review` and `/chat`, throttler IP trust rule, SSE `no-transform` header, cookie signing/expiry, Origin check, DB-unavailable fallback to code defaults. **API flow (supertest, stub provider, in-memory repositories):** parse → review → chat SSE; injection CV + hijacked stub output → discarded and surfaced; canary split across chunks → `INJECTION_SUSPECTED`; Groq stub 503 → result from Cloudflare stub; schema-400 → next provider; no CV text in telemetry rows or captured logs. **Web component (Testing Library, queries by role and text):** Enter/Shift+Enter, Stop, Cancel, Retry keeps history, Start over and Close chat clear state, copy button, chips send question, markdown renders without HTML or images, upload error messages, notice lists enabled providers | Nothing |
+| `pnpm test` | **API unit:** prompt assembly (envelopes, byte-identical system message with/without injection, tag neutralisation, canary substitution), prompt save validation, gateway (one test per row of §6.3, stub adapters, fake timers), cooldowns incl. until-UTC-midnight, daily budget, consent filtering, context window and token trimming, CV validation per §5 row incl. page cap, idempotency (two concurrent same-key requests → one provider call; different body → 409; abort only when all waiters leave), DTO limits on `/review` and `/chat`, throttler IP trust rule, SSE `no-transform` header, cookie signing/expiry, Origin check, DB-unavailable fallback to the values last read, then code defaults. **API flow (supertest, stub provider, in-memory repositories):** parse → review → chat SSE; injection CV + hijacked stub output → discarded and surfaced; canary split across chunks → `INJECTION_SUSPECTED`; Groq stub 503 → result from Cloudflare stub; schema-400 → next provider; no CV text in telemetry rows or captured logs. **Web component (Testing Library, queries by role and text):** Enter/Shift+Enter, Stop, Cancel, Retry keeps history, Start over and Close chat clear state, copy button, chips send question, markdown renders without HTML or images, upload error messages, notice lists enabled providers | Nothing |
 | `pnpm test:db` | Prisma repositories on real Postgres (Testcontainers): one-active-prompt index exists after all migrations, activation transaction, priority swap, stats query p50/p95 on fixture rows | Docker |
 | `pnpm test:e2e:smoke` (P0) | Playwright at 360 px and 1280 px: page has no horizontal scroll, axe scan (contrast ≥ 4.5:1, focus), upload → review with stub API | Docker |
 | `pnpm test:e2e` (P2) | Full journey: upload → review → chat → Stop → export, both widths | Docker |
