@@ -867,60 +867,60 @@ export function verifySession(cookie: string, secret: string, now: number): { su
 
 - Behaviour as spec §10.1. Unset admin variables → every admin route answers 401. An unknown email still runs one argon2
   verification, so timing doesn't reveal it.
-- [ ] Tests: wrong email and wrong password give the same body; the cookie has `HttpOnly; Secure; SameSite=Strict; Path=/` and
+- [x] Tests: wrong email and wrong password give the same body; the cookie has `HttpOnly; Secure; SameSite=Strict; Path=/` and
       2 h; a changed payload, a changed signature and an expired cookie → null; a `POST` with another `Origin` or none →
       403; the 6th attempt in 15 min → 429; `pnpm admin:hash` asks for a password and prints the
       full `ADMIN_PASSWORD_HASH='…'` line **in single quotes**. Without them Compose replaces every `$…` in the hash and
       sign-in always fails.
-- [ ] Commit `feat(admin): add sign-in with a signed session cookie`.
+- [x] Commit `feat(admin): add sign-in with a signed session cookie`.
 
 ### Task 22: Provider settings and statistics API
 
 - `GET/PUT /admin/providers`, `GET /admin/stats`, `GET /admin/calls?limit=50` (max 200). `PUT` takes all three rows; reject a model
   outside the allowlist, duplicate priorities and a set with every provider disabled. A successful `PUT` clears the settings
   cache. Stats fields as spec §10.2.
-- [ ] DB tests: swapping priorities 1 and 2 works; on fixture rows with latencies 100, 200, 300, 400 ms, p50 is 250 and p95 is 385;
+- [x] DB tests: swapping priorities 1 and 2 works; on fixture rows with latencies 100, 200, 300, 400 ms, p50 is 250 and p95 is 385;
       a request with outcomes `server_error`, `ok` counts as one that needed a fallback only when the providers differ.
-- [ ] Commit `feat(admin): manage providers and read statistics`.
+- [x] Commit `feat(admin): manage providers and read statistics`.
 
 ### Task 23: Prompt management API
 
 - Endpoints as spec §10.4; the save rules are `validatePromptBody` from Task 6. Activation takes a per-kind
   `pg_advisory_xact_lock` and clears the prompt cache. Each failed rule returns its own message under `VALIDATION_FAILED` with a `details` array
   (additive field in `ErrorBodySchema`).
-- [ ] Tests, one per rule, asserting **which** rule failed; 4000 characters accepted, 4001 rejected; saving twice gives versions 2
+- [x] Tests, one per rule, asserting **which** rule failed; 4000 characters accepted, 4001 rejected; saving twice gives versions 2
       and 3; activating version 1 again works; two concurrent activations both answer 200 and leave exactly one active.
-- [ ] Commit `feat(admin): version and activate prompts`.
+- [x] Commit `feat(admin): version and activate prompts`.
 
 ### Task 24: Admin pages
 
 - `/admin/login`, `/admin`, `/admin/providers`, `/admin/prompts` as spec §10.2, `robots: noindex`. A 401 anywhere returns to login.
-- [ ] Component tests: wrong password message; enabling Gemini shows the notice warning before saving; a save rule failure lists the
+- [x] Component tests: wrong password message; enabling Gemini shows the notice warning before saving; a save rule failure lists the
       failed rules and keeps the text; the active version is marked; an empty call list says `No AI calls yet.`
-- [ ] Commit `feat(web): add admin pages`.
+- [x] Commit `feat(web): add admin pages`.
 
 ### Task 25: Export the review
 
 - `toMarkdown(review): string` in `features/review/export-markdown.ts`; buttons `Download .md` (file `cv-review.md`) and
   `Save as PDF` (`window.print()` with a print stylesheet that shows only the review).
-- [ ] Tests: the exact Markdown for the fixture review; a title containing `#` or `|` stays literal; Playwright with
+- [x] Tests: the exact Markdown for the fixture review; a title containing `#` or `|` stays literal; Playwright with
       `emulateMedia({ media: 'print' })`: the composer and header are hidden, the verdict is visible.
-- [ ] Commit `feat(review): export as markdown and pdf`.
+- [x] Commit `feat(review): export as markdown and pdf`.
 
 ### Task 26: Gemini adapter
 
 - Build the adapter with the model chosen in Task 8 (check that the id is still current). Stays disabled by default.
-- [ ] Tests: base URL and body; enabling it in settings adds it to `/config/public`, and an older `consentedProviders` list never
+- [x] Tests: base URL and body; enabling it in settings adds it to `/config/public`, and an older `consentedProviders` list never
       reaches it.
-- [ ] Commit `feat(ai): add the gemini adapter`.
+- [x] Commit `feat(ai): add the gemini adapter`.
 
 ### Task 27: Full E2E journey and backup
 
 - `pnpm test:e2e`: upload → review → chat → Stop → Retry after an error → export → Close chat, both widths; admin: sign in,
   disable Groq, a new review comes from Cloudflare. Replaces the smoke command in CI; the smoke script stays.
 - `scripts/db-backup.sh`: `pg_dump` over SSH to a local file; README gets the restore steps.
-- [ ] Restore a dump from the local stack into a fresh container and compare row counts of the three tables.
-- [ ] Commit `test(e2e): cover the full journey and admin`, then `chore(db): add backup script`. Open the PR for Milestone 8.
+- [x] Restore a dump from the local stack into a fresh container and compare row counts of the three tables.
+- [x] Commit `test(e2e): cover the full journey and admin`, then `chore(db): add backup script`. Open the PR for Milestone 8.
 
 ### STOP 2: independent review of P1 and P2
 

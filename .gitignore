@@ -15,6 +15,10 @@ test-results/
 docs-vi/
 docs/handoff/
 
+# Database backups
+*.dump
+*.dump.part
+
 # OS / editor
 .DS_Store
 Thumbs.db

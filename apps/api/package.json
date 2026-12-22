@@ -24,6 +24,7 @@
     "@nestjs/throttler": "^6.8.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "argon2": "0.45.3",
     "helmet": "^9.0.0",
     "multer": "^2.5.0",
     "openai": "^7.80.0",

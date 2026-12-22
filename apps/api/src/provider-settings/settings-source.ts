@@ -6,6 +6,8 @@ export const SETTINGS_SOURCE = Symbol('SETTINGS_SOURCE');
 
 export interface SettingsSource {
   get(): Promise<ProviderSetting[]>;
+  /** Forgets anything cached, after a change. */
+  clear?(): void;
 }
 
 /** The models an admin can choose from (spec §6.1). */
@@ -15,6 +17,10 @@ export const MODEL_ALLOWLIST: Record<ProviderId, readonly string[]> = {
   // Newest stable Flash model with a free tier on 2026-12-22: https://aistudio.google.com/docs/models
   gemini: ['gemini-3.8-flash'],
 };
+
+/** The model a stored setting stands for: one that is no longer offered must not be sent to the provider. */
+export const modelInUse = (provider: ProviderId, stored: string): string =>
+  MODEL_ALLOWLIST[provider].includes(stored) ? stored : MODEL_ALLOWLIST[provider][0]!;
 
 export const DEFAULT_SETTINGS: ProviderSetting[] = [
   { provider: 'groq', enabled: true, priority: 1, model: 'openai/gpt-oss-120b' },

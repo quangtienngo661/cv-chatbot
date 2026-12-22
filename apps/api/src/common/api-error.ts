@@ -4,6 +4,8 @@ export class ApiError extends Error {
   constructor(
     readonly code: ErrorCode,
     readonly retryAfterSeconds?: number,
+    /** Our own wording only, like the messages. */
+    readonly details?: string[],
   ) {
     super(code);
     this.name = 'ApiError';
@@ -17,6 +19,7 @@ export class ApiError extends Error {
   toBody(): ErrorBody {
     const { message, retryable } = ERROR_META[this.code];
     const wait = this.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: this.retryAfterSeconds };
-    return { error: { code: this.code, message, retryable, ...wait } };
+    const details = this.details ? { details: this.details } : {};
+    return { error: { code: this.code, message, retryable, ...wait, ...details } };
   }
 }

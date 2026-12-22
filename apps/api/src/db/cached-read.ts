@@ -29,7 +29,7 @@ export function cachedRead<T>(o: {
   load: () => Promise<T | null>;
   fallback: T;
   warn?: Warn;
-}): () => Promise<T> {
+}): (() => Promise<T>) & { clear(): void } {
   const warn = throttledWarning(o.source, o.warn);
   let cached: { value: Promise<T>; until: number } | undefined;
 
@@ -44,8 +44,10 @@ export function cachedRead<T>(o: {
     return o.fallback;
   };
 
-  return () => {
+  const cachedValue = () => {
     if (!cached || Date.now() >= cached.until) cached = { value: read(), until: Date.now() + TTL_MS };
     return cached.value;
   };
+  // For whoever just changed what is read.
+  return Object.assign(cachedValue, { clear: () => void (cached = undefined) });
 }

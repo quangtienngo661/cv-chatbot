@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { Icon } from '../../components/ui/icons';
 import { detail, type ApiErrorDetail } from '../../lib/api/errors';
+import { waitWords } from '../../lib/wait-words';
 
 export interface Recovery {
   /** The list of services could not be loaded for the notice. */
@@ -27,13 +28,6 @@ function useCountdown(seconds: number): number {
     return () => clearInterval(timer);
   }, [seconds]);
   return left;
-}
-
-/** Long waits, such as a spent daily quota, are not readable in seconds. */
-function waitWords(seconds: number): string {
-  if (seconds < 120) return `${seconds} seconds`;
-  if (seconds < 7200) return `${Math.ceil(seconds / 60)} minutes`;
-  return `${Math.ceil(seconds / 3600)} hours`;
 }
 
 /** A failure and, where it can be acted on, the way out of it. */

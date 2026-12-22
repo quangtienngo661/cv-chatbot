@@ -20,8 +20,9 @@ The screenshot uses a fictional CV and the built-in stub in place of a real AI s
 - Postgres keeps the provider settings, the prompt versions and one record per call to an AI service (never the text).
   Without it the app still reviews and chats, on the defaults in the code.
 - Moves on to the next AI service when one is down, rate limited or out of daily quota.
-
-Still to come: an admin page, and export of the review.
+- Downloads the review as Markdown, or saves it as PDF.
+- An admin page at `/admin` turns AI services on and off and orders them, shows the last 24 hours of calls, and keeps
+  versions of the two prompts.
 
 ## Run it
 
@@ -44,9 +45,11 @@ Then open http://localhost:3000. To use real AI services, copy `.env.example` to
 | `pnpm lint` | Lint with type information | Nothing |
 | `pnpm typecheck` | Type check of every package | Nothing |
 | `pnpm build` | Builds every package | Network, for the web font |
-| `pnpm test:e2e:smoke` | Browser journey at 360 px and 1280 px against the built apps | Docker, and once `pnpm --filter @cvf/e2e exec playwright install chromium` |
+| `pnpm test:e2e` | The whole browser journey, admin pages included, at 360 px and 1280 px against the built apps | Docker, and once `pnpm --filter @cvf/e2e exec playwright install chromium` |
+| `pnpm test:e2e:smoke` | The short part of it: upload, review, chat, stop and close | the same |
 | `pnpm test:db` | Migrations, seed and queries on a real Postgres | Docker |
 | `pnpm eval:live` | Sends CVs with injected instructions to the real AI services and checks the reviews | A provider key |
+| `pnpm admin:hash` | Asks for the admin password and prints its line for the env file | Nothing |
 | `pnpm format` | Formats the code | Nothing |
 
 ## Architecture
@@ -124,9 +127,9 @@ Copy `.env.example`; on the server the file is `~/cv-chatbot/.env`. An empty val
 | `POSTGRES_PASSWORD` | Database | Database password |
 | `POSTGRES_DB` | Database | Database name |
 | `DATABASE_URL` | API | Connection to Postgres; on the server the host is `postgres`. Empty: code defaults, telemetry to the log |
-| `ADMIN_EMAIL` | API (not used yet) | Admin sign-in |
-| `ADMIN_PASSWORD_HASH` | API (not used yet) | argon2id hash, in single quotes |
-| `SESSION_SECRET` | API (not used yet) | Signs the admin session cookie |
+| `ADMIN_EMAIL` | API | Admin sign-in. Unset, any of these three: the admin pages stay closed |
+| `ADMIN_PASSWORD_HASH` | API | From `pnpm admin:hash`: an argon2id hash, in single quotes |
+| `SESSION_SECRET` | API | At least 16 characters; signs the admin session cookie. Changing it signs everyone out |
 | `PROXY_SHARED_SECRET` | API and web | At least 16 characters, identical on both sides |
 | `WEB_ORIGIN` | API | Public address of the web app |
 | `API_HOSTNAME` | Caddy | Hostname to get a certificate for |
@@ -138,6 +141,14 @@ After upgrading a plan, raise that provider's numbers in the env file on the ser
 `<PROVIDER>_MAX_INPUT_TOKENS` and `<PROVIDER>_MAX_OUTPUT_TOKENS`, and `CV_MAX_TOKENS` if longer CVs should be accepted.
 Then restart the API: `docker compose up -d api` in `~/cv-chatbot`. No code change is needed. Paid plans charge per
 token, so keep the limits at a level you are willing to pay for.
+
+## Admin
+
+Sign-in is one email and password from the server's settings; `pnpm admin:hash` prints the line for the password.
+There is no second factor, and whoever signs in can rewrite the prompts, so:
+
+- use a long random password;
+- after the assessment, change the password, `SESSION_SECRET` and `PROXY_SHARED_SECRET`.
 
 ## Deploy
 
@@ -158,12 +169,35 @@ Checklist for the first deployment:
       `PROXY_SHARED_SECRET`.
 - [ ] Before a demo: check the remaining quota of each provider.
 
+## Back up and restore
+
+The database holds provider settings, prompt versions and call records; no CV or question is ever stored.
+`scripts/db-backup.sh ubuntu@<server>` copies it over SSH into a `cvf-<time>.dump` file on your machine.
+
+To check a dump, restore it into a throwaway container and count the rows:
+
+```bash
+docker run --detach --name cvf-restore -e POSTGRES_PASSWORD=restore -e POSTGRES_DB=cvf postgres:18.7-alpine
+until docker exec cvf-restore pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done
+docker exec -i cvf-restore pg_restore --no-owner -U postgres -d cvf < cvf-<time>.dump
+docker exec cvf-restore psql -U postgres -d cvf -c 'SELECT (SELECT count(*) FROM provider_settings) AS settings, (SELECT count(*) FROM prompt_versions) AS prompts, (SELECT count(*) FROM ai_calls) AS calls'
+docker rm --force --volumes cvf-restore
+```
+
+To put a dump back on the server, copy it there and replace what the database holds:
+
+```bash
+cd cv-chatbot
+docker compose exec -T postgres sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < cvf-<time>.dump
+```
+
 ## Take it down
 
+- [ ] Keep a last backup, if the statistics are still wanted.
 - [ ] Terminate the instance and release the Elastic IP.
 - [ ] Revoke the provider keys and the SSH key, and delete the GitHub secrets and the Vercel project.
 
 ## Next steps
 
-An admin page for providers, prompts and call statistics; export of the review; a Playwright run of
-the full journey. Later ideas and what each would change are in §15 of the design.
+Check the real AI services and the deployed path (spec §17). Later ideas and what each would change are in §15 of
+the design.

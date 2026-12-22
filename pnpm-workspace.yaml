@@ -14,3 +14,5 @@ allowBuilds:
   cpu-features: false
   ssh2: false
   protobufjs: false
+  # Its script only looks for the prebuilt binary that the package ships, and loading it does that too.
+  argon2: false

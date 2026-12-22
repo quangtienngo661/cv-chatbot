@@ -37,9 +37,11 @@ export const ERROR_META = {
   VALIDATION_FAILED: { status: 400, retryable: false, message: BAD_REQUEST_MESSAGE },
   IDEMPOTENCY_MISMATCH: { status: 409, retryable: false, message: BAD_REQUEST_MESSAGE },
   UNAUTHORIZED: { status: 401, retryable: false, message: 'Sign in to continue.' },
+  BAD_CREDENTIALS: { status: 401, retryable: false, message: 'Wrong email or password.' },
   FORBIDDEN: { status: 403, retryable: false, message: "This request isn't allowed." },
   NOT_FOUND: { status: 404, retryable: false, message: "This address doesn't exist." },
   INTERNAL_ERROR: { status: 500, retryable: false, message: 'Something went wrong on our side.' },
+  DATABASE_UNAVAILABLE: { status: 503, retryable: true, message: 'The database is not reachable. Try again.' },
 } as const satisfies Record<string, { status: number; message: string; retryable: boolean }>;
 
 export type ErrorCode = keyof typeof ERROR_META;
@@ -51,6 +53,8 @@ export const ErrorDetailSchema = z.object({
   message: z.string(),
   retryable: z.boolean(),
   retryAfterSeconds: z.int().nonnegative().optional(),
+  /** What exactly was wrong, where the admin can act on it. */
+  details: z.array(z.string()).optional(),
 });
 
 export const ErrorBodySchema = z.object({ error: ErrorDetailSchema });

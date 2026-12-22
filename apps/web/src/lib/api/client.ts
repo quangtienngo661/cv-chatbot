@@ -20,7 +20,7 @@ const SILENCE_LIMIT_MS = 30_000;
 
 const aborted = () => new DOMException('The request was aborted', 'AbortError');
 
-function parse<T>(schema: z.ZodType<T>, body: string): T {
+export function parse<T>(schema: z.ZodType<T>, body: string): T {
   try {
     return schema.parse(JSON.parse(body));
   } catch {
@@ -28,7 +28,8 @@ function parse<T>(schema: z.ZodType<T>, body: string): T {
   }
 }
 
-async function call<T>(schema: z.ZodType<T>, path: string, init: RequestInit): Promise<T> {
+/** The body of a successful answer; an ApiClientError for anything else. */
+export async function send(path: string, init: RequestInit): Promise<string> {
   let response: Response;
   let body: string;
   try {
@@ -39,7 +40,11 @@ async function call<T>(schema: z.ZodType<T>, path: string, init: RequestInit): P
     throw connectionLost();
   }
   if (!response.ok) throw errorFrom(body, response.status);
-  return parse(schema, body);
+  return body;
+}
+
+async function call<T>(schema: z.ZodType<T>, path: string, init: RequestInit): Promise<T> {
+  return parse(schema, await send(path, init));
 }
 
 export function getPublicConfig(): Promise<PublicConfig> {
