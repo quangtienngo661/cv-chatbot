@@ -21,7 +21,7 @@ const EnvSchema = z
     DATABASE_URL: z.string().optional(),
     ADMIN_EMAIL: z.string().optional(),
     ADMIN_PASSWORD_HASH: z.string().startsWith('$argon2id$').optional(),
-    SESSION_SECRET: z.string().optional(),
+    SESSION_SECRET: z.string().min(16).optional(),
   })
   .refine((env) => !(env.AI_STUB && env.NODE_ENV === 'production'), {
     path: ['AI_STUB'],

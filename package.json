@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "test:e2e:smoke": "pnpm --filter @cvf/e2e smoke",
     "eval:live": "node scripts/eval.mjs",
+    "admin:hash": "node apps/api/scripts/admin-hash.mjs",
     "test:db": "pnpm build:shared && pnpm --filter @cvf/api test:db"
   },
   "devDependencies": {

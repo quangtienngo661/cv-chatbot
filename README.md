@@ -47,6 +47,7 @@ Then open http://localhost:3000. To use real AI services, copy `.env.example` to
 | `pnpm test:e2e:smoke` | Browser journey at 360 px and 1280 px against the built apps | Docker, and once `pnpm --filter @cvf/e2e exec playwright install chromium` |
 | `pnpm test:db` | Migrations, seed and queries on a real Postgres | Docker |
 | `pnpm eval:live` | Sends CVs with injected instructions to the real AI services and checks the reviews | A provider key |
+| `pnpm admin:hash` | Asks for the admin password and prints its line for the env file | Nothing |
 | `pnpm format` | Formats the code | Nothing |
 
 ## Architecture
@@ -124,9 +125,9 @@ Copy `.env.example`; on the server the file is `~/cv-chatbot/.env`. An empty val
 | `POSTGRES_PASSWORD` | Database | Database password |
 | `POSTGRES_DB` | Database | Database name |
 | `DATABASE_URL` | API | Connection to Postgres; on the server the host is `postgres`. Empty: code defaults, telemetry to the log |
-| `ADMIN_EMAIL` | API (not used yet) | Admin sign-in |
-| `ADMIN_PASSWORD_HASH` | API (not used yet) | argon2id hash, in single quotes |
-| `SESSION_SECRET` | API (not used yet) | Signs the admin session cookie |
+| `ADMIN_EMAIL` | API | Admin sign-in. Unset, any of these three: the admin pages stay closed |
+| `ADMIN_PASSWORD_HASH` | API | From `pnpm admin:hash`: an argon2id hash, in single quotes |
+| `SESSION_SECRET` | API | At least 16 characters; signs the admin session cookie. Changing it signs everyone out |
 | `PROXY_SHARED_SECRET` | API and web | At least 16 characters, identical on both sides |
 | `WEB_ORIGIN` | API | Public address of the web app |
 | `API_HOSTNAME` | Caddy | Hostname to get a certificate for |

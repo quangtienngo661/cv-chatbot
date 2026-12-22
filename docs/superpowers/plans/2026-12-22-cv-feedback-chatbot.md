@@ -867,12 +867,12 @@ export function verifySession(cookie: string, secret: string, now: number): { su
 
 - Behaviour as spec §10.1. Unset admin variables → every admin route answers 401. An unknown email still runs one argon2
   verification, so timing doesn't reveal it.
-- [ ] Tests: wrong email and wrong password give the same body; the cookie has `HttpOnly; Secure; SameSite=Strict; Path=/` and
+- [x] Tests: wrong email and wrong password give the same body; the cookie has `HttpOnly; Secure; SameSite=Strict; Path=/` and
       2 h; a changed payload, a changed signature and an expired cookie → null; a `POST` with another `Origin` or none →
       403; the 6th attempt in 15 min → 429; `pnpm admin:hash` asks for a password and prints the
       full `ADMIN_PASSWORD_HASH='…'` line **in single quotes**. Without them Compose replaces every `$…` in the hash and
       sign-in always fails.
-- [ ] Commit `feat(admin): add sign-in with a signed session cookie`.
+- [x] Commit `feat(admin): add sign-in with a signed session cookie`.
 
 ### Task 22: Provider settings and statistics API
 

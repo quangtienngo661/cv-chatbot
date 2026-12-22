@@ -25,6 +25,7 @@ describe('ERROR_META', () => {
       VALIDATION_FAILED: '400',
       IDEMPOTENCY_MISMATCH: '409',
       UNAUTHORIZED: '401',
+      BAD_CREDENTIALS: '401',
       FORBIDDEN: '403',
       NOT_FOUND: '404',
       INTERNAL_ERROR: '500',

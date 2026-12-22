@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { AdminModule } from './admin/admin.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { ConfigModule } from './config/config.module.js';
 import type { AppConfig } from './config/env.js';
@@ -22,6 +23,7 @@ export class AppModule {
         CvModule,
         ReviewModule,
         ChatModule,
+        AdminModule,
       ],
       controllers: [HealthController],
     };
