@@ -452,19 +452,19 @@ one attempt**: all `timeout` → `TIMEOUT`; all `invalid_output` → `INVALID_OU
 `INJECTION_SUSPECTED`; otherwise `ALL_PROVIDERS_FAILED`. `retryAfterSeconds` = seconds to the earliest `until`, rounded up;
 absent when nothing is blocked.
 
-- [ ] Tests for the table and for each `finalError` line, plus: Groq rate-limited and Cloudflare out of budget with no attempt →
+- [x] Tests for the table and for each `finalError` line, plus: Groq rate-limited and Cloudflare out of budget with no attempt →
       `RATE_LIMITED`; both answer 429 in this request → `RATE_LIMITED` with `retryAfterSeconds`; the request after a quota error
       on both → `QUOTA_EXHAUSTED`. Midnight: at `2026-12-24T23:59:59Z` the quota cooldown ends at
       `2026-12-25T00:00:00Z`.
-- [ ] `DailyBudget({ groq: 2, … })`: true, true, false; true again after 00:00 UTC. A retry consumes budget too. A `null` limit is
+- [x] `DailyBudget({ groq: 2, … })`: true, true, false; true again after 00:00 UTC. A retry consumes budget too. A `null` limit is
       never spent.
-- [ ] `selectChain`: sorts by priority; drops disabled, unconfigured and non-consented providers; Gemini enabled but not
+- [x] `selectChain`: sorts by priority; drops disabled, unconfigured and non-consented providers; Gemini enabled but not
       consented is absent.
-- [ ] `CanaryHoldback('ref-abc')`: pushing `'hello ref-'` then `'abc!'` reports `hit: true`, and no returned `safe` text
+- [x] `CanaryHoldback('ref-abc')`: pushing `'hello ref-'` then `'abc!'` reports `hit: true`, and no returned `safe` text
       contains `ref-`; pushing `'hi ref'` then `' done'` and flushing yields `'hi ref done'` in total.
-- [ ] `timeouts.ts`: `withDeadline(ms, parent)` returns an `AbortSignal` that aborts at the deadline or with the parent and
+- [x] `timeouts.ts`: `withDeadline(ms, parent)` returns an `AbortSignal` that aborts at the deadline or with the parent and
       tells which one it was; timers are cleared when the work settles.
-- [ ] Commit `feat(ai): add retry policy, cooldowns, budgets and canary hold-back`.
+- [x] Commit `feat(ai): add retry policy, cooldowns, budgets and canary hold-back`.
 
 ### Task 8: Adapters
 
