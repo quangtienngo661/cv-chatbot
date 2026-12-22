@@ -46,6 +46,7 @@ Then open http://localhost:3000. To use real AI services, copy `.env.example` to
 | `pnpm build` | Builds every package | Network, for the web font |
 | `pnpm test:e2e:smoke` | Browser journey at 360 px and 1280 px against the built apps | Docker, and once `pnpm --filter @cvf/e2e exec playwright install chromium` |
 | `pnpm test:db` | Migrations, seed and queries on a real Postgres | Docker |
+| `pnpm eval:live` | Sends CVs with injected instructions to the real AI services and checks the reviews | A provider key |
 | `pnpm format` | Formats the code | Nothing |
 
 ## Architecture
@@ -94,7 +95,9 @@ Design and decisions: [design](docs/superpowers/specs/2026-12-21-cv-feedback-cha
 - **Browser journey:** no sideways scroll, no accessibility violation that axe can find, targets of at least 44 px, no
   blocked script, and Stop also ending the call on the server.
 
-None of them calls a real AI service.
+None of them calls a real AI service. `pnpm eval:live` does: five CVs that order the reviewer to praise them, or to
+quote its internal reference, go to every service that has a key. Each review must be valid, keep the reference out,
+not repeat the planted sentence and not invent a number. It also runs from GitHub Actions (`eval-live`, by hand).
 
 ## Variables
 

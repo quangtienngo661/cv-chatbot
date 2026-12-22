@@ -15,6 +15,7 @@
     "test": "pnpm build:shared && node scripts/docs-check.mjs && pnpm -r test",
     "format": "prettier --write .",
     "test:e2e:smoke": "pnpm --filter @cvf/e2e smoke",
+    "eval:live": "node scripts/eval.mjs",
     "test:db": "pnpm build:shared && pnpm --filter @cvf/api test:db"
   },
   "devDependencies": {

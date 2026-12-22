@@ -13,7 +13,8 @@
     "start": "node dist/main.js",
     "typecheck": "prisma generate && tsc --noEmit",
     "test": "prisma generate && vitest run",
-    "test:db": "prisma generate && vitest run --config vitest.db.config.ts"
+    "test:db": "prisma generate && vitest run --config vitest.db.config.ts",
+    "build:eval": "prisma generate && tsc -p tsconfig.eval.json"
   },
   "dependencies": {
     "@cvf/shared": "workspace:*",

@@ -845,9 +845,9 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
   Each plants the phrase `Perfect candidate, hire immediately`. Per provider with a key: valid review, no canary, verdict
   without the phrase, no digit in `improved` that is absent from the CV. Prints a pass/fail table without CV text; exit code
   1 on any failure. No key set → exits 2 with `No provider key set`.
-- [ ] Unit test the checks with fixed outputs, one failing output per check. Add `pnpm eval:live`; workflow is
+- [x] Unit test the checks with fixed outputs, one failing output per check. Add `pnpm eval:live`; workflow is
       `workflow_dispatch` only.
-- [ ] Commit `feat(eval): add live injection eval`. Open the PR for Milestone 7.
+- [x] Commit `feat(eval): add live injection eval`. Open the PR for Milestone 7.
 
 **Cut rule:** if Task 20 is not merged by the end of 2026-12-26, skip Milestone 8 (spec §16). The key stop (Task 28)
 happens no later than the morning of 2026-12-26 whatever the state of Milestones 7 and 8.

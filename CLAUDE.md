@@ -54,7 +54,8 @@ settings, prompt versions and call records.
 | `apps/web/src/proxy.ts` | Forwards `/api/*` to the API and sets the content security policy |
 | `deploy/` | Images, the production and test Compose stacks, Caddyfile, `deploy/fallbacks.md` |
 | `e2e/` | Browser journey against the containers |
-| `scripts/` | `scripts/dev.mjs` and `scripts/docs-check.mjs` |
+| `apps/api/eval/` | Injection eval against real services: fixtures, checks, runner |
+| `scripts/` | `scripts/dev.mjs`, `scripts/eval.mjs` and `scripts/docs-check.mjs` |
 
 ## Commands
 
@@ -65,6 +66,7 @@ pnpm lint
 pnpm typecheck
 pnpm build
 pnpm test:db          # needs Docker: migrations, seed and queries on a real Postgres
+pnpm eval:live        # calls the real AI services: needs keys and spends free quota
 pnpm test:e2e:smoke   # needs Docker; first run: pnpm --filter @cvf/e2e exec playwright install chromium
 pnpm format
 ```
@@ -82,7 +84,7 @@ CI (`.github/workflows/ci.yml`) runs the jobs `checks`, `db` and `e2e`. The bran
 - In `apps/web/src/proxy.ts`, set the path of the API URL; never resolve a request path against it, or `//host` would
   receive the secret.
 - Model output is rendered only through `apps/web/src/components/ui/markdown.tsx` (no HTML, no images).
-- Don't read, create or print real env files; a hook blocks shell commands that name them. Only `scripts/dev.mjs` loads
+- Don't read, create or print real env files; a hook blocks shell commands that name them. Only `scripts/dev.mjs` and `scripts/eval.mjs` load
   one. `.env.example` is the only env file in git, and `pnpm test` checks it against the README table and `tuning.ts`.
 - Scan the outgoing diff for keys and tokens before every push.
 

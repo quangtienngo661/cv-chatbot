@@ -30,3 +30,4 @@ apps/api/src/generated/
 
 # Agent scratch space
 .superpowers/
+**/dist-eval
