@@ -126,8 +126,8 @@ describe('chatPromptBuilder', () => {
     expect(estimateTokens(prompt!.messages.map((m) => m.content).join(''))).toBeLessThanOrEqual(5000);
   });
 
-  it('gives null when even the short review does not fit', () => {
-    expect(build({ cvText: 'c'.repeat(9000), review: maxReview })(4000)).toBeNull();
+  it('gives null when not even the verdict and the fixes fit', () => {
+    expect(build({ cvText: 'c'.repeat(9000), review: maxReview })(3500)).toBeNull();
   });
 
   it('trims the history to what is left', () => {

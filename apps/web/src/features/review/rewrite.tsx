@@ -11,13 +11,13 @@ import { diffWords } from './diff-words';
 const plain = (text: string) => text.replace(/\*\*|`/g, '');
 
 export function Rewrite({ rewrite }: { rewrite: Review['rewrites'][number] }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const original = plain(rewrite.original);
   const improved = plain(rewrite.improved);
 
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1800);
+    if (copied === 'no') return;
+    const timer = setTimeout(() => setCopied('no'), 1800);
     return () => clearTimeout(timer);
   }, [copied]);
 
@@ -40,10 +40,15 @@ export function Rewrite({ rewrite }: { rewrite: Review['rewrites'][number] }) {
         <Button
           variant="line"
           className="noprint"
-          onClick={() => void navigator.clipboard.writeText(improved).then(() => setCopied(true))}
+          onClick={() =>
+            void navigator.clipboard.writeText(improved).then(
+              () => setCopied('yes'),
+              () => setCopied('failed'),
+            )
+          }
         >
-          <Icon name={copied ? 'check' : 'copy'} />
-          <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+          <Icon name={copied === 'yes' ? 'check' : 'copy'} />
+          <span aria-live="polite">{{ no: 'Copy', yes: 'Copied', failed: "Couldn't copy" }[copied]}</span>
         </Button>
       </div>
     </div>

@@ -111,7 +111,7 @@ describe('review', () => {
     await user.upload(screen.getByTestId('file-input'), pdf());
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(ERROR_META[code].message);
-    await user.click(within(alert.parentElement!).getByRole('button', { name: action }));
+    await user.click(within(screen.getByRole('main')).getByRole('button', { name: action }));
     if (action === 'Retry') await screen.findByText(STUB_REVIEW.verdict);
     else expect(screen.getByRole('heading', { name: 'Get feedback on your CV' })).toBeTruthy();
   });

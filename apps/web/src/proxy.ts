@@ -6,7 +6,10 @@ export function proxy(request: NextRequest): NextResponse {
   return request.nextUrl.pathname.startsWith('/api/') ? forwardToApi(request) : pageWithPolicy(request);
 }
 
-/** Sends /api/* to the API. The browser never learns the API's address or the secret. */
+/**
+ * Sends /api/* to the API. The secret never reaches the browser. The API's address does under `next start`, in the
+ * x-middleware-rewrite response header that Next needs; the secret is what protects the API.
+ */
 function forwardToApi(request: NextRequest): NextResponse {
   const target = new URL(process.env.API_ORIGIN!);
   // Set the path, never resolve it: '//another.host' would become the destination, and receive the secret.

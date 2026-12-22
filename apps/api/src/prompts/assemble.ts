@@ -29,14 +29,15 @@ export function assembleReview(i: { body: string; cvText: string; secrets: Secre
   return [system(i.body, i.secrets), { role: 'user', content: envelope('cv_document', i.secrets, i.cvText) }];
 }
 
-/** The short form of a review, for when a long CV leaves no room for all of it. */
-export function compactReview(r: Review): string {
-  return JSON.stringify({
-    verdict: r.verdict,
-    strengths: r.strengths.map((s) => s.title),
-    fixes: r.fixes.map((f) => f.title),
-    rewrites: r.rewrites.map((w) => w.improved),
-  });
+/** How much of the review is sent: all of it, or less when a long CV leaves no room. */
+export type ReviewForm = 'full' | 'short' | 'minimal';
+
+export function reviewText(r: Review, form: ReviewForm): string {
+  if (form === 'full') return JSON.stringify(r);
+  const fixes = r.fixes.map((f) => f.title);
+  if (form === 'minimal') return JSON.stringify({ verdict: r.verdict, fixes });
+  const strengths = r.strengths.map((s) => s.title);
+  return JSON.stringify({ verdict: r.verdict, strengths, fixes, rewrites: r.rewrites.map((w) => w.improved) });
 }
 
 export const historyLine = (m: HistoryMessage) => {
@@ -51,13 +52,12 @@ export function assembleChat(i: {
   history: HistoryMessage[];
   question: string;
   secrets: Secrets;
-  /** Send the short form of the review. */
-  compact?: boolean;
+  reviewForm?: ReviewForm;
 }): ChatMessage[] {
   // Static first, variable last, so that the provider can reuse the start of the prompt from turn to turn.
   const parts = [
     envelope('cv_document', i.secrets, i.cvText),
-    envelope('prior_review', i.secrets, i.compact ? compactReview(i.review) : JSON.stringify(i.review)),
+    envelope('prior_review', i.secrets, reviewText(i.review, i.reviewForm ?? 'full')),
   ];
   if (i.history.length > 0) parts.push(envelope('conversation', i.secrets, i.history.map(historyLine).join('\n')));
   return [system(i.body, i.secrets), { role: 'user', content: `${parts.join('\n')}\n\nQuestion: ${i.question}` }];

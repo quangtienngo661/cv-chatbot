@@ -65,8 +65,9 @@ export function Composer(props: {
             disabled={locked || answering}
             onChange={change}
             onKeyDown={(e) => {
-              // While an input method is composing, Enter picks a word; it must not send.
-              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+              // While an input method is composing, Enter picks a word; it must not send. Safari says so only
+              // through the old key code 229.
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
               e.preventDefault();
               send();
             }}
