@@ -1,0 +1,15 @@
+# Images are built from the repository root. Keep secrets and local build output out of the build context.
+**/node_modules
+**/.next
+**/dist
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+.git
+.github
+.superpowers
+docs
+docs-vi
+e2e
+playwright-report
+test-results

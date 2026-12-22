@@ -759,13 +759,13 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
 - The API image is multi-stage on `node:24-slim` (argon2 needs glibc), runs as a non-root user and contains only production
   dependencies. Compose test stack: API with `NODE_ENV=test`, `AI_STUB=1`; web `next start` with `API_ORIGIN=http://api:3001`.
 - Each Playwright test sends its own `x-real-ip`, so throttling never links tests.
-- [ ] `pnpm test:e2e:smoke` starts the stack, waits for health, runs at 360×740 and 1280×800, and tears it down. Tests: upload
+- [x] `pnpm test:e2e:smoke` starts the stack, waits for health, runs at 360×740 and 1280×800, and tears it down. Tests: upload
       a generated CV → review visible → ask a question → **the first words appear before the answer is complete** → on
       every screen `scrollWidth === clientWidth` and axe reports no violations; `[[stub:groq=503]]` in the CV still gives a
       review; Stop leaves `Stopped`, and the API log shows outcome `aborted`; no console error (CSP);
       every visible button, link button and textarea is at least 44×44 px.
-- [ ] CI job `e2e` runs it and uploads the Playwright report on failure.
-- [ ] Commit `test(e2e): add smoke journey at two widths`.
+- [x] CI job `e2e` runs it and uploads the Playwright report on failure.
+- [x] Commit `test(e2e): add smoke journey at two widths`.
 
 ### Task 17: Deployment files and P0 documents
 
