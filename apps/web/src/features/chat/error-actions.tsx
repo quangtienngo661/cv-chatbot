@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { Icon } from '../../components/ui/icons';
-import type { ApiErrorDetail } from '../../lib/api/errors';
+import { detail, type ApiErrorDetail } from '../../lib/api/errors';
 
 export interface Recovery {
+  /** The list of services could not be loaded for the notice. */
+  noticeFailed?: boolean;
   onRetry: () => void;
   onStartOver: () => void;
   onReadNotice: () => void;
@@ -25,6 +27,13 @@ function useCountdown(seconds: number): number {
     return () => clearInterval(timer);
   }, [seconds]);
   return left;
+}
+
+/** Long waits, such as a spent daily quota, are not readable in seconds. */
+function waitWords(seconds: number): string {
+  if (seconds < 120) return `${seconds} seconds`;
+  if (seconds < 7200) return `${Math.ceil(seconds / 60)} minutes`;
+  return `${Math.ceil(seconds / 3600)} hours`;
 }
 
 /** A failure and, where it can be acted on, the way out of it. */
@@ -49,14 +58,22 @@ export function ErrorNotice(props: { error: ApiErrorDetail; prefix?: string; rec
 
   return (
     <div className="error">
-      <div className="alert" role="alert">
+      <div className="alert">
         <Icon name="warn" />
         <span>
-          {props.prefix}
-          {error.message}
-          {wait > 0 && ` You can retry in ${wait} seconds.`}
+          <span role="alert">
+            {props.prefix}
+            {error.message}
+          </span>
+          {/* Outside the alert, or it would be read out every second. */}
+          {wait > 0 && ` You can retry in ${waitWords(wait)}.`}
         </span>
       </div>
+      {error.code === 'NOTICE_CHANGED' && recovery?.noticeFailed && (
+        <p className="alert" role="alert">
+          {detail('ALL_PROVIDERS_FAILED').message}
+        </p>
+      )}
       {action && <div className="tag">{action}</div>}
     </div>
   );

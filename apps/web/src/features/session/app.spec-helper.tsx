@@ -29,10 +29,10 @@ export async function openApp(o: { config?: PublicConfig } = {}) {
 }
 
 /** Uploads a CV and waits for its review. */
-export async function openReview() {
+export async function openReview(o: { config?: PublicConfig } = {}) {
   vi.mocked(uploadCv).mockResolvedValue(parsed);
   vi.mocked(requestReview).mockResolvedValue(reviewed);
-  const user = await openApp();
+  const user = await openApp(o);
   await user.upload(screen.getByTestId('file-input'), pdf());
   await screen.findByText(STUB_REVIEW.verdict);
   return user;

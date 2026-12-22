@@ -19,11 +19,16 @@ export function ChatApp() {
   const providers = config?.providers ?? [];
   const closeNotice = () => setNotice('closed');
 
-  const readNotice = () =>
+  const [noticeFailed, setNoticeFailed] = useState(false);
+  const readNotice = () => {
+    setNoticeFailed(false);
     void reload().then((loaded) => {
       if (loaded && loaded.providers.length > 0) setNotice('changed');
+      else setNoticeFailed(true);
     });
+  };
   const recovery = (onRetry: () => void): Recovery => ({
+    noticeFailed,
     onRetry,
     onStartOver: session.startOver,
     onReadNotice: readNotice,

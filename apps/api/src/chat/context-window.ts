@@ -1,6 +1,12 @@
 import { estimateTokens, LIMITS, type HistoryMessage, type Review } from '@cvf/shared';
 import { TUNING } from '../config/tuning.js';
-import { assembleChat, historyLine, type AssembledPrompt, type ChatMessage } from '../prompts/assemble.js';
+import {
+  assembleChat,
+  historyLine,
+  type AssembledPrompt,
+  type ChatMessage,
+  type ReviewForm,
+} from '../prompts/assemble.js';
 import { wrap } from '../prompts/envelope.js';
 import type { Secrets } from '../prompts/secrets.js';
 
@@ -39,26 +45,30 @@ export function chatPromptBuilder(i: {
   question: string;
 }): (maxInputTokens: number) => AssembledPrompt | null {
   const { body, secrets, cvText, review } = i;
-  const assemble = (history: HistoryMessage[], question: string, compact: boolean) =>
-    assembleChat({ body, secrets, cvText, review, history, question, compact });
+  const assemble = (history: HistoryMessage[], question: string, reviewForm: ReviewForm) =>
+    assembleChat({ body, secrets, cvText, review, history, question, reviewForm });
 
   return (maxInputTokens) => {
     // The form of the review depends on the CV and the review alone, so it is the same on every turn and the
     // provider can reuse the start of the prompt.
     const longest = 'x'.repeat(LIMITS.maxQuestionChars);
     const { historyReserveTokens, assistantHistoryChars } = TUNING.chat;
-    const compact = size(assemble([], longest, false)) + historyReserveTokens > maxInputTokens;
-    if (compact && size(assemble([], longest, true)) > maxInputTokens) return null;
+    let form: ReviewForm = 'full';
+    if (size(assemble([], longest, 'full')) + historyReserveTokens > maxInputTokens) {
+      const found = (['short', 'minimal'] as const).find((f) => size(assemble([], longest, f)) <= maxInputTokens);
+      if (!found) return null;
+      form = found;
+    }
 
     const envelope = estimateTokens(wrap('conversation', secrets.envelopeId, ''));
     const history = trimHistory({
-      fixedTokens: size(assemble([], i.question, compact)) + envelope,
+      fixedTokens: size(assemble([], i.question, form)) + envelope,
       history: i.history,
       maxInputTokens,
       assistantChars: assistantHistoryChars,
     });
     return {
-      messages: assemble(history, i.question, compact),
+      messages: assemble(history, i.question, form),
       canary: secrets.canary,
       promptVersionId: i.promptVersionId,
     };

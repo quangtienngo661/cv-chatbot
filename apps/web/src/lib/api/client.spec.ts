@@ -114,7 +114,7 @@ describe('streamChat', () => {
       json(429, { error: { code: 'TOO_MANY_REQUESTS', message: 'm', retryable: true } }),
       'TOO_MANY_REQUESTS',
     ],
-    ['a page of HTML', json(502, '<html>'), 'INTERNAL_ERROR'],
+    ['the error page of a proxy that could not reach the API', json(502, '<html>'), 'STREAM_INTERRUPTED'],
   ])('turns %s into one error event', async (_, response, code) => {
     vi.stubGlobal('fetch', () => Promise.resolve(response));
     const chat = read();
@@ -149,6 +149,9 @@ describe('requestReview and getPublicConfig', () => {
   it.each([
     ['a lost connection', () => Promise.reject(new TypeError('fetch failed')), 'STREAM_INTERRUPTED'],
     ['a body that is not JSON', () => Promise.resolve(json(200, '<html>')), 'INTERNAL_ERROR'],
+    // A restart or a deploy of the API looks like this: worth another try, so the visitor keeps their CV.
+    ['a proxy error page', () => Promise.resolve(json(500, 'Internal Server Error')), 'STREAM_INTERRUPTED'],
+    ['a refusal that is not from the API', () => Promise.resolve(json(413, '<html>')), 'INTERNAL_ERROR'],
   ])('turns %s into %s', async (_, fetchStub, code) => {
     vi.stubGlobal('fetch', fetchStub);
     await expect(getPublicConfig()).rejects.toMatchObject({ body: { code } });
@@ -192,6 +195,12 @@ describe('uploadCv', () => {
     const result = uploadCv(file, { onProgress: (p) => percents.push(p), signal });
     return { result, percents, xhr: FakeXhr.last };
   };
+
+  it('reports a proxy error page as a dropped connection', async () => {
+    const { result, xhr } = start();
+    xhr.reply(502, '<html>');
+    await expect(result).rejects.toMatchObject({ body: { code: 'STREAM_INTERRUPTED' } });
+  });
 
   it('posts the file, reports progress and returns the parsed CV', async () => {
     const { result, percents, xhr } = start();

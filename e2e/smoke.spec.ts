@@ -23,10 +23,13 @@ const test = base.extend<{ noConsoleErrors: void }>({
 });
 
 const compose = fileURLToPath(new URL('../deploy/docker-compose.test.yml', import.meta.url));
-const abortedCalls = () =>
-  execFileSync('docker', ['compose', '--file', compose, 'logs', '--no-log-prefix', 'api'], { encoding: 'utf8' }).split(
-    '"outcome":"aborted"',
-  ).length - 1;
+/** The API's own record of its calls to the AI services: one JSON line each. */
+const calls = (...fields: string[]) =>
+  execFileSync('docker', ['compose', '--file', compose, 'logs', '--no-log-prefix', 'api'], { encoding: 'utf8' })
+    .split('\n')
+    .filter((line) => fields.every((field) => line.includes(field))).length;
+const abortedCalls = () => calls('"outcome":"aborted"');
+const reviewsByTheSecondService = () => calls('"provider":"cloudflare"', '"kind":"review"', '"outcome":"ok"');
 
 /** What every screen has to satisfy. */
 async function expectGoodScreen(page: Page) {
@@ -90,5 +93,7 @@ test('upload, review, ask, stop and close', async ({ page }) => {
 });
 
 test('still reviews when the first service is down', async ({ page }) => {
+  const before = reviewsByTheSecondService();
   await uploadCv(page, '[[stub:groq=503]]');
+  await expect.poll(reviewsByTheSecondService).toBe(before + 1);
 });

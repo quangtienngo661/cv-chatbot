@@ -97,8 +97,37 @@ describe('chatPromptBuilder', () => {
     expect(user(short)).not.toContain('"why"');
   });
 
-  it('gives null when even the short review does not fit', () => {
-    expect(build({ cvText: 'c'.repeat(9000), review: maxReview })(4000)).toBeNull();
+  it('shortens the review when the whole one would leave less than 800 tokens for the history', () => {
+    const question = text(1000);
+    const size = estimateTokens(
+      build({ question })(100_000)!
+        .messages.map((m) => m.content)
+        .join(''),
+    );
+    expect(user(build({ question })(size + 800))).toContain('"why"');
+    expect(user(build({ question })(size + 799))).not.toContain('"why"');
+  });
+
+  it('keeps only the verdict and the fixes of a review that is still too long when shortened', () => {
+    // Quotes double in size when the review is written as JSON.
+    const quotes = (n: number) => '"'.repeat(n);
+    const item = { title: quotes(120), detail: quotes(600) };
+    const escaped: Review = {
+      verdict: quotes(400),
+      strengths: [item, item, item],
+      fixes: [item, item, item],
+      rewrites: Array.from({ length: 3 }, () => ({ original: quotes(600), improved: quotes(600), why: quotes(600) })),
+      suggestedQuestions: [quotes(120), quotes(120), quotes(120)],
+    };
+    const prompt = build({ cvText: 'c'.repeat(9000), review: escaped, question: text(1000) })(5000);
+    expect(prompt).not.toBeNull();
+    expect(user(prompt)).toContain('"fixes"');
+    expect(user(prompt)).not.toContain('"rewrites"');
+    expect(estimateTokens(prompt!.messages.map((m) => m.content).join(''))).toBeLessThanOrEqual(5000);
+  });
+
+  it('gives null when not even the verdict and the fixes fit', () => {
+    expect(build({ cvText: 'c'.repeat(9000), review: maxReview })(3500)).toBeNull();
   });
 
   it('trims the history to what is left', () => {

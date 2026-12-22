@@ -38,7 +38,7 @@ async function call<T>(schema: z.ZodType<T>, path: string, init: RequestInit): P
     if (init.signal?.aborted) throw error;
     throw connectionLost();
   }
-  if (!response.ok) throw errorFrom(body);
+  if (!response.ok) throw errorFrom(body, response.status);
   return parse(schema, body);
 }
 
@@ -77,7 +77,7 @@ export function uploadCv(
     xhr.onload = () =>
       settle(() => {
         try {
-          if (xhr.status !== 200) throw errorFrom(xhr.responseText);
+          if (xhr.status !== 200) throw errorFrom(xhr.responseText, xhr.status);
           resolve(parse(ParseResponseSchema, xhr.responseText));
         } catch (error) {
           reject(error as Error);
@@ -116,7 +116,7 @@ export async function* streamChat(body: ChatRequest, o: { signal: AbortSignal })
       body: JSON.stringify(body),
       signal: connection.signal,
     });
-    if (!response.ok) throw errorFrom(await response.text());
+    if (!response.ok) throw errorFrom(await response.text(), response.status);
 
     const reader = response.body!.getReader();
     const decoder = createSseDecoder();

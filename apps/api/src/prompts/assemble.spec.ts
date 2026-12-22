@@ -1,5 +1,5 @@
 import type { HistoryMessage, Review } from '@cvf/shared';
-import { assembleChat, assembleReview, compactReview, validatePromptBody } from './assemble.js';
+import { assembleChat, assembleReview, reviewText, validatePromptBody } from './assemble.js';
 import { PromptSecrets } from './secrets.js';
 import { CHAT_V1 } from './seed/chat.v1.js';
 import { REVIEW_V1 } from './seed/review.v1.js';
@@ -104,20 +104,24 @@ describe('assembleChat', () => {
   });
 
   it('can send the review in a short form', () => {
-    const user = userOf(chat({ compact: true }));
-    expect(user).toContain(`\n${compactReview(review)}\n</prior_review>`);
+    const user = userOf(chat({ reviewForm: 'short' }));
+    expect(user).toContain(`\n${reviewText(review, 'short')}\n</prior_review>`);
     expect(user).not.toContain('strength detail');
   });
 });
 
-describe('compactReview', () => {
-  it('keeps the verdict, the titles and the improved bullets only', () => {
-    expect(JSON.parse(compactReview(review))).toEqual({
+describe('reviewText', () => {
+  it('keeps the verdict, the titles and the improved bullets only, in the short form', () => {
+    expect(JSON.parse(reviewText(review, 'short'))).toEqual({
       verdict: 'Solid.',
       strengths: ['S1', 'S2', 'S3'],
       fixes: ['F1', 'F2', 'F3'],
       rewrites: ['Built [number] things.', 'Fixed [number] bugs.'],
     });
+  });
+
+  it('keeps the verdict and the fix titles only, in the minimal form', () => {
+    expect(JSON.parse(reviewText(review, 'minimal'))).toEqual({ verdict: 'Solid.', fixes: ['F1', 'F2', 'F3'] });
   });
 });
 
