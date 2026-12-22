@@ -20,8 +20,9 @@ The screenshot uses a fictional CV and the built-in stub in place of a real AI s
 - Postgres keeps the provider settings, the prompt versions and one record per call to an AI service (never the text).
   Without it the app still reviews and chats, on the defaults in the code.
 - Moves on to the next AI service when one is down, rate limited or out of daily quota.
-
-Still to come: an admin page, and export of the review.
+- Downloads the review as Markdown, or saves it as PDF.
+- An admin page at `/admin` turns AI services on and off and orders them, shows the last 24 hours of calls, and keeps
+  versions of the two prompts.
 
 ## Run it
 
@@ -141,6 +142,14 @@ After upgrading a plan, raise that provider's numbers in the env file on the ser
 Then restart the API: `docker compose up -d api` in `~/cv-chatbot`. No code change is needed. Paid plans charge per
 token, so keep the limits at a level you are willing to pay for.
 
+## Admin
+
+Sign-in is one email and password from the server's settings; `pnpm admin:hash` prints the line for the password.
+There is no second factor, and whoever signs in can rewrite the prompts, so:
+
+- use a long random password;
+- after the assessment, change the password, `SESSION_SECRET` and `PROXY_SHARED_SECRET`.
+
 ## Deploy
 
 The web app is deployed by Vercel from `main`. The API is deployed by `deploy.yml` after CI passes on `main`: it builds
@@ -190,5 +199,5 @@ docker compose exec -T postgres sh -c 'pg_restore --clean --if-exists -U "$POSTG
 
 ## Next steps
 
-An admin page for providers, prompts and call statistics; export of the review; a Playwright run of
-the full journey. Later ideas and what each would change are in §15 of the design.
+Check the real AI services and the deployed path (spec §17). Later ideas and what each would change are in §15 of
+the design.

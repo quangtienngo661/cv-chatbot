@@ -14,9 +14,8 @@ streamed chat. An admin page for AI providers, prompts and call statistics is pl
 Vietnam time**. The owner must be able to explain every line: where a library would hide the core logic (retry,
 fallback, injection defence), write the code ourselves.
 
-**Phase (as of 2026-12-22):** P0 (parse, review, chat, web app, browser tests, deployment files) is built against the
-stub provider, and so is the P1 database. P1's eval and P2 (admin, export) are not. No real provider has been called and
-nothing is deployed.
+**Phase (as of 2026-12-22):** P0, P1 and P2 (database, live eval, admin pages, export, backup script) are built against
+the stub provider. No real provider has been called and nothing is deployed.
 The plan's checkboxes show what is done.
 
 ## Read first
@@ -49,6 +48,7 @@ settings, prompt versions and call records.
 | `apps/api/src/prompts/` | Prompt text and assembly (data envelopes, canary) |
 | `apps/api/prisma/` | Schema, migrations (two constraints are written by hand) and seed |
 | `apps/api/src/db/` | Database reads cached for 10 s with code defaults behind them, and the telemetry writer |
+| `apps/api/src/admin/` | Admin sign-in and the admin API: providers, statistics, prompt versions |
 | `apps/api/test/` | HTTP flow tests with stub providers; `apps/api/test/db/` needs Docker |
 | `apps/web/src/features/` | One folder per part of the screen: upload, review, chat, session, privacy |
 | `apps/web/src/proxy.ts` | Forwards `/api/*` to the API and sets the content security policy |
