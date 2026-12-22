@@ -12,6 +12,8 @@ const EnvSchema = z
     PROXY_SHARED_SECRET: z.string().min(16),
     WEB_ORIGIN: z.url(),
     AI_STUB: z.literal('1').optional(),
+    /** Pause between the stub's words. Tests set 0. */
+    AI_STUB_DELAY_MS: z.coerce.number().int().min(0).max(1000).optional(),
     GROQ_API_KEY: z.string().optional(),
     CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
     CLOUDFLARE_API_TOKEN: z.string().optional(),

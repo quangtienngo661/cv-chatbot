@@ -501,16 +501,16 @@ export interface SettingsSource { get(): Promise<ProviderSetting[]> }        // 
   directive anywhere in the messages changes one provider: `[[stub:groq=503]]`, values `503`, `429`, `hang`, `badjson`,
   `fence`, `canary` (repeats the `ref-…` value from the system message), `cut` (stream ends with an error after 20 chunks, more text than the canary hold-back
   keeps).
-- [ ] Tests with an injected `fetch`: request body has the model, the right output-cap name per provider,
+- [x] Tests with an injected `fetch`: request body has the model, the right output-cap name per provider,
       `stream_options.include_usage`
       when streaming, no `response_format` for Cloudflare; every mapping line above; a 400 body echoing `SECRET CV LINE`
       gives an error whose message and stack don't contain it; reasoning deltas become `{ type: 'reasoning' }` without
       text (accept both `delta.reasoning` and `delta.reasoning_content`; the real field is confirmed in S4).
-- [ ] Test: `REVIEW_PROVIDER_SCHEMA` serialised contains none of `minItems`, `maxItems`, `minLength`, `maxLength`, and accepts
+- [x] Test: `REVIEW_PROVIDER_SCHEMA` serialised contains none of `minItems`, `maxItems`, `minLength`, `maxLength`, and accepts
       the same keys as `ReviewSchema`.
-- [ ] `GET /config/public` returns enabled **and configured** providers in priority order; stub default →
+- [x] `GET /config/public` returns enabled **and configured** providers in priority order; stub default →
       `{ providers: ['groq', 'cloudflare'] }`.
-- [ ] Commit `feat(ai): add provider adapters and the stub provider`.
+- [x] Commit `feat(ai): add provider adapters and the stub provider`.
 
 ### Task 9: Telemetry sink
 

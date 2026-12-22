@@ -20,7 +20,7 @@ describe('CanaryHoldback', () => {
   });
 
   it('catches a canary sent one character at a time', () => {
-    const result = run([...'x ref-abc y']);
+    const result = run('x ref-abc y'.split(''));
     expect(result.hit).toBe(true);
     expect(result.text).not.toContain('r');
   });

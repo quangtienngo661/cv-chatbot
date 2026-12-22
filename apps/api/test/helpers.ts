@@ -11,6 +11,7 @@ export const TEST_ENV = {
   PROXY_SHARED_SECRET: SECRET,
   WEB_ORIGIN: 'http://localhost:3000',
   AI_STUB: '1',
+  AI_STUB_DELAY_MS: '0',
 };
 
 export async function startApp(o: { env?: Record<string, string>; controllers?: Type[] } = {}) {
