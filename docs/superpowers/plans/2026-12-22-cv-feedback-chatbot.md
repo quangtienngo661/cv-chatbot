@@ -888,9 +888,9 @@ export function verifySession(cookie: string, secret: string, now: number): { su
 - Endpoints as spec §10.4; the save rules are `validatePromptBody` from Task 6. Activation takes a per-kind
   `pg_advisory_xact_lock` and clears the prompt cache. Each failed rule returns its own message under `VALIDATION_FAILED` with a `details` array
   (additive field in `ErrorBodySchema`).
-- [ ] Tests, one per rule, asserting **which** rule failed; 4000 characters accepted, 4001 rejected; saving twice gives versions 2
+- [x] Tests, one per rule, asserting **which** rule failed; 4000 characters accepted, 4001 rejected; saving twice gives versions 2
       and 3; activating version 1 again works; two concurrent activations both answer 200 and leave exactly one active.
-- [ ] Commit `feat(admin): version and activate prompts`.
+- [x] Commit `feat(admin): version and activate prompts`.
 
 ### Task 24: Admin pages
 

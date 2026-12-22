@@ -49,6 +49,8 @@ describe('ERROR_META', () => {
   it('describes an error body', () => {
     const body = { error: { code: 'RATE_LIMITED', message: 'm', retryable: true, retryAfterSeconds: 12 } };
     expect(ErrorBodySchema.parse(body)).toEqual(body);
+    const detailed = { error: { code: 'VALIDATION_FAILED', message: 'm', retryable: false, details: ['one rule'] } };
+    expect(ErrorBodySchema.parse(detailed)).toEqual(detailed);
     expect(ErrorBodySchema.safeParse({ error: { ...body.error, code: 'NOPE' } }).success).toBe(false);
     expect(ErrorBodySchema.safeParse({ error: { ...body.error, retryAfterSeconds: -1 } }).success).toBe(false);
   });

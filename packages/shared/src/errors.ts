@@ -53,6 +53,8 @@ export const ErrorDetailSchema = z.object({
   message: z.string(),
   retryable: z.boolean(),
   retryAfterSeconds: z.int().nonnegative().optional(),
+  /** What exactly was wrong, where the admin can act on it. */
+  details: z.array(z.string()).optional(),
 });
 
 export const ErrorBodySchema = z.object({ error: ErrorDetailSchema });

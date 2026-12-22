@@ -6,7 +6,7 @@ import type { PrismaService } from './prisma.service.js';
 type Prompt = { id: string | null; body: string };
 
 export class PrismaPromptSource implements PromptSource {
-  private readonly read: Record<PromptKind, () => Promise<Prompt>>;
+  private readonly read: Record<PromptKind, (() => Promise<Prompt>) & { clear(): void }>;
 
   constructor(db: PrismaService) {
     const reader = (kind: PromptKind) =>
@@ -20,5 +20,10 @@ export class PrismaPromptSource implements PromptSource {
 
   getActive(kind: PromptKind): Promise<Prompt> {
     return this.read[kind]();
+  }
+
+  clear(): void {
+    this.read.review.clear();
+    this.read.chat.clear();
   }
 }

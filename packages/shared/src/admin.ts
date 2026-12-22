@@ -80,3 +80,21 @@ export type AdminCall = z.infer<typeof AdminCallSchema>;
 
 export const AdminCallsSchema = z.object({ calls: z.array(AdminCallSchema) });
 export type AdminCalls = z.infer<typeof AdminCallsSchema>;
+
+export const PromptKindSchema = z.enum(['review', 'chat']);
+
+export const PromptVersionSchema = z.object({
+  version: z.int().positive(),
+  body: z.string(),
+  active: z.boolean(),
+  createdAt: z.iso.datetime(),
+});
+export type PromptVersion = z.infer<typeof PromptVersionSchema>;
+
+/** Every version of one kind of prompt, newest first. */
+export const AdminPromptsSchema = z.object({ versions: z.array(PromptVersionSchema) });
+export type AdminPrompts = z.infer<typeof AdminPromptsSchema>;
+
+/** The length rule for a prompt has its own message, so this limit only keeps the request small. */
+export const SavePromptSchema = z.strictObject({ body: z.string().max(20_000) });
+export type SavePrompt = z.infer<typeof SavePromptSchema>;

@@ -8,6 +8,8 @@ export const PROMPT_SOURCE = Symbol('PROMPT_SOURCE');
 export interface PromptSource {
   /** id is null when the body is the code default. */
   getActive(kind: PromptKind): Promise<{ id: string | null; body: string }>;
+  /** Forgets anything cached, after a change. */
+  clear?(): void;
 }
 
 export const DEFAULT_PROMPTS: Record<PromptKind, string> = { review: REVIEW_V1, chat: CHAT_V1 };
