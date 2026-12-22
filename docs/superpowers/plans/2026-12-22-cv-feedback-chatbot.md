@@ -830,12 +830,12 @@ export function useAutoScroll(dep: unknown): { ref: RefObject<HTMLDivElement>; p
 - Compose: `postgres` (no published port, named volume, healthcheck, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`) and a one-off
   `migrate` service built from an image stage with the Prisma CLI. It runs `prisma migrate deploy && prisma db seed`; Prisma 7 no
   longer seeds by itself. `deploy.yml` runs postgres → migrate → api.
-- [ ] Start the production compose file on an empty volume: after `migrate`, `/config/public` lists Groq and Cloudflare.
-- [ ] Unit tests: a repository that throws, and one that returns no rows → defaults are returned and the review flow test still passes; two reads within 10 s →
+- [x] Start the production compose file on an empty volume: after `migrate`, `/config/public` lists Groq and Cloudflare.
+- [x] Unit tests: a repository that throws, and one that returns no rows → defaults are returned and the review flow test still passes; two reads within 10 s →
       one query. DB tests: a record is stored with all columns; reading settings returns priority order.
-- [ ] With the local stack running, `docker stop` the database during a chat: review and chat still work, `/health` says
+- [x] With the local stack running, `docker stop` the database during a chat: review and chat still work, `/health` says
       `down` with status 200.
-- [ ] Commit `feat(db): read settings and prompts and store telemetry`.
+- [x] Commit `feat(db): read settings and prompts and store telemetry`.
 
 ### Task 20: Live injection eval
 

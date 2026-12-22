@@ -15,7 +15,8 @@ Vietnam time**. The owner must be able to explain every line: where a library wo
 fallback, injection defence), write the code ourselves.
 
 **Phase (as of 2026-12-22):** P0 (parse, review, chat, web app, browser tests, deployment files) is built against the
-stub provider. P1 (database) and P2 (admin, export) are not. No real provider has been called and nothing is deployed.
+stub provider, and so is the P1 database. P1's eval and P2 (admin, export) are not. No real provider has been called and
+nothing is deployed.
 The plan's checkboxes show what is done.
 
 ## Read first
@@ -36,8 +37,8 @@ one in `apps/api/src/config/tuning.ts`.
 
 pnpm 11.6 workspace, Node 24, TypeScript 6.0. API: NestJS 12 (ESM), zod 4, unpdf, the `openai` package as HTTP client
 only. Web: Next.js 16.5.3, React 19, Tailwind 4, react-markdown. Tests: Vitest 4.1, Testing Library, Playwright with
-axe. Lint: oxlint (type aware) and Prettier. Database: Prisma 7.10 (pinned) on PostgreSQL 18; the API does not use it
-yet.
+axe. Lint: oxlint (type aware) and Prettier. Database: Prisma 7.10 (pinned) on PostgreSQL 18, optional: provider
+settings, prompt versions and call records.
 
 ## Layout
 
@@ -47,6 +48,7 @@ yet.
 | `apps/api/src/ai/` | Provider adapters and the gateway (retry, cooldown, budget, fallback) |
 | `apps/api/src/prompts/` | Prompt text and assembly (data envelopes, canary) |
 | `apps/api/prisma/` | Schema, migrations (two constraints are written by hand) and seed |
+| `apps/api/src/db/` | Database reads cached for 10 s with code defaults behind them, and the telemetry writer |
 | `apps/api/test/` | HTTP flow tests with stub providers; `apps/api/test/db/` needs Docker |
 | `apps/web/src/features/` | One folder per part of the screen: upload, review, chat, session, privacy |
 | `apps/web/src/proxy.ts` | Forwards `/api/*` to the API and sets the content security policy |

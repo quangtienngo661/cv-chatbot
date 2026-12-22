@@ -1,7 +1,7 @@
 // Fills an empty database with the defaults of the code. Rows that exist are left alone: every deploy runs this.
-import { DEFAULT_PROMPTS } from '../src/prompts/prompt-source.js';
-import { DEFAULT_SETTINGS } from '../src/provider-settings/settings-source.js';
-import { PrismaService } from '../src/db/prisma.service.js';
+import { DEFAULT_PROMPTS } from '../prompts/prompt-source.js';
+import { DEFAULT_SETTINGS } from '../provider-settings/settings-source.js';
+import { PrismaService } from './prisma.service.js';
 
 const db = new PrismaService(process.env['DATABASE_URL']!);
 try {
