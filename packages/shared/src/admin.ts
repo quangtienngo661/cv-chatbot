@@ -96,6 +96,12 @@ export const AdminPromptsSchema = z.object({ versions: z.array(PromptVersionSche
 export type AdminPrompts = z.infer<typeof AdminPromptsSchema>;
 
 /** The length rule for a prompt has its own message, so this limit only keeps the request small. */
-export const SavePromptSchema = z.strictObject({ body: z.string().max(20_000) });
+export const SavePromptSchema = z.strictObject({
+  body: z
+    .string()
+    .max(20_000)
+    // Postgres cannot store a NUL character in text.
+    .refine((body) => !body.includes('\u0000'), { error: 'No NUL characters' }),
+});
 export type SavePrompt = z.infer<typeof SavePromptSchema>;
 export type PromptKind = z.infer<typeof PromptKindSchema>;

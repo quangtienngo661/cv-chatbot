@@ -27,7 +27,8 @@ export class AdminAuthController {
   @HttpCode(204)
   @Throttle({ default: THROTTLE.adminLogin })
   async login(
-    @Body(new ZodBodyPipe(AdminLoginSchema)) body: AdminLogin,
+    // Input that cannot be a sign-in gets the same answer as a wrong one.
+    @Body(new ZodBodyPipe(AdminLoginSchema, 'BAD_CREDENTIALS')) body: AdminLogin,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     const account = adminAccount(this.env);

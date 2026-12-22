@@ -11,10 +11,14 @@ import { OriginGuard } from './origin.guard.js';
 import { promptProblems } from './prompt-rules.js';
 import { activateVersion, listVersions, saveVersion } from './prompt-versions.js';
 
-const VersionSchema = z.coerce.number().int().positive();
+/** Digits only, and few enough for the column that stores it. */
+const VersionSchema = z
+  .string()
+  .regex(/^[1-9]\d{0,8}$/)
+  .transform(Number);
 
 /** A kind or a version that cannot exist is an address that does not exist. */
-function parsed<T>(schema: z.ZodType<T>, value: string): T {
+function parsed<T>(schema: z.ZodType<T, unknown>, value: string): T {
   const result = schema.safeParse(value);
   if (!result.success) throw new ApiError('NOT_FOUND');
   return result.data;
