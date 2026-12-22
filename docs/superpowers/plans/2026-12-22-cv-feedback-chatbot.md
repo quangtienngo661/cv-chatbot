@@ -919,8 +919,8 @@ export function verifySession(cookie: string, secret: string, now: number): { su
 - `pnpm test:e2e`: upload → review → chat → Stop → Retry after an error → export → Close chat, both widths; admin: sign in,
   disable Groq, a new review comes from Cloudflare. Replaces the smoke command in CI; the smoke script stays.
 - `scripts/db-backup.sh`: `pg_dump` over SSH to a local file; README gets the restore steps.
-- [ ] Restore a dump from the local stack into a fresh container and compare row counts of the three tables.
-- [ ] Commit `test(e2e): cover the full journey and admin`, then `chore(db): add backup script`. Open the PR for Milestone 8.
+- [x] Restore a dump from the local stack into a fresh container and compare row counts of the three tables.
+- [x] Commit `test(e2e): cover the full journey and admin`, then `chore(db): add backup script`. Open the PR for Milestone 8.
 
 ### STOP 2: independent review of P1 and P2
 

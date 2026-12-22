@@ -160,8 +160,31 @@ Checklist for the first deployment:
       `PROXY_SHARED_SECRET`.
 - [ ] Before a demo: check the remaining quota of each provider.
 
+## Back up and restore
+
+The database holds provider settings, prompt versions and call records; no CV or question is ever stored.
+`scripts/db-backup.sh ubuntu@<server>` copies it over SSH into a `cvf-<time>.dump` file on your machine.
+
+To check a dump, restore it into a throwaway container and count the rows:
+
+```bash
+docker run --detach --name cvf-restore -e POSTGRES_PASSWORD=restore -e POSTGRES_DB=cvf postgres:18.7-alpine
+until docker exec cvf-restore pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done
+docker exec -i cvf-restore pg_restore --no-owner -U postgres -d cvf < cvf-<time>.dump
+docker exec cvf-restore psql -U postgres -d cvf -c 'SELECT (SELECT count(*) FROM provider_settings) AS settings, (SELECT count(*) FROM prompt_versions) AS prompts, (SELECT count(*) FROM ai_calls) AS calls'
+docker rm --force --volumes cvf-restore
+```
+
+To put a dump back on the server, copy it there and replace what the database holds:
+
+```bash
+cd cv-chatbot
+docker compose exec -T postgres sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < cvf-<time>.dump
+```
+
 ## Take it down
 
+- [ ] Keep a last backup, if the statistics are still wanted.
 - [ ] Terminate the instance and release the Elastic IP.
 - [ ] Revoke the provider keys and the SSH key, and delete the GitHub secrets and the Vercel project.
 

@@ -55,7 +55,7 @@ settings, prompt versions and call records.
 | `deploy/` | Images, the production and test Compose stacks, Caddyfile, `deploy/fallbacks.md` |
 | `e2e/` | Browser journey against the containers |
 | `apps/api/eval/` | Injection eval against real services: fixtures, checks, runner |
-| `scripts/` | `scripts/dev.mjs`, `scripts/eval.mjs` and `scripts/docs-check.mjs` |
+| `scripts/` | `scripts/dev.mjs`, `scripts/eval.mjs`, `scripts/docs-check.mjs` and `scripts/db-backup.sh` |
 
 ## Commands
 
