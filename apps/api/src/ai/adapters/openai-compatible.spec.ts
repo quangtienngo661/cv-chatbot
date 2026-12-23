@@ -79,6 +79,7 @@ describe('request', () => {
     expect(calls[0]!.body).toEqual({
       model: 'the-model',
       messages: request.messages,
+      temperature: 0.2,
       [capName]: 1500,
       reasoning_effort: 'low',
     });
@@ -263,14 +264,18 @@ describe('REVIEW_PROVIDER_SCHEMA', () => {
     expect(JSON.stringify(REVIEW_PROVIDER_SCHEMA)).not.toMatch(/minItems|maxItems|minLength|maxLength/);
   });
 
-  it('asks for the same keys as ReviewSchema, all required', () => {
+  it('asks for the same keys as ReviewSchema, all required, and what each bullet leaves open before its rewrite', () => {
     const shape = ReviewSchema.shape;
     const properties = REVIEW_PROVIDER_SCHEMA.properties;
     expect(Object.keys(properties)).toEqual(Object.keys(shape));
     expect(REVIEW_PROVIDER_SCHEMA.required).toEqual(Object.keys(shape));
     for (const key of ['strengths', 'fixes', 'rewrites'] as const) {
       const item = properties[key].items;
-      expect(Object.keys(item.properties)).toEqual(Object.keys(shape[key].element.shape));
+      const own = Object.keys(shape[key].element.shape);
+      expect(Object.keys(item.properties)).toEqual(
+        key === 'rewrites' ? ['original', 'unknown', 'improved', 'why'] : own,
+      );
+      expect(Object.keys(item.properties)).toEqual(expect.arrayContaining(own));
       expect([item.required, item.additionalProperties]).toEqual([Object.keys(item.properties), false]);
     }
   });
