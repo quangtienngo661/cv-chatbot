@@ -327,12 +327,14 @@ would store the conversation at the provider. Each chat request is assembled **s
 ### 6.6 Review schema (`packages/shared`)
 
 ```ts
+const text = (max) => z.string().max(max).regex(/\S/);   // at least one character that is not a space
+
 ReviewSchema = z.object({
-  verdict: z.string().min(1).max(400),
-  strengths: z.array(z.object({ title: z.string().max(120), detail: z.string().max(600) })).length(3),
-  fixes: z.array(z.object({ title: z.string().max(120), detail: z.string().max(600) })).length(3),
-  rewrites: z.array(z.object({ original: z.string().max(600), improved: z.string().max(600), why: z.string().max(600) })).min(2).max(3),
-  suggestedQuestions: z.array(z.string().max(120)).length(3),
+  verdict: text(400),
+  strengths: z.array(z.object({ title: text(120), detail: text(600) })).length(3),
+  fixes: z.array(z.object({ title: text(120), detail: text(600) })).length(3),
+  rewrites: z.array(z.object({ original: text(600), improved: text(600), why: text(600) })).min(2).max(3),
+  suggestedQuestions: z.array(text(120)).length(3),
 }).strict()
 ```
 
@@ -484,7 +486,7 @@ Reloading the page also clears the CV; `beforeunload` warns first.
 
 `POST /admin/login`, `POST /admin/logout`, `GET /admin/stats`, `GET /admin/calls?limit=50`,
 `GET /admin/providers`, `PUT /admin/providers`, `GET /admin/prompts/:kind`, `POST /admin/prompts/:kind`,
-`POST /admin/prompts/:kind/:version/activate`. Public: `GET /config/public`, `GET /health` (no secret required).
+`POST /admin/prompts/:kind/:version/activate`. Public, without sign-in: `GET /config/public` (the shared secret is required, §3) and `GET /health` (no secret).
 
 `GET /health` answers 200 whenever the API runs, with `{ "status": "ok", "db": "ok" | "disabled" | "down" }`. `disabled`
 means `DATABASE_URL` is not set.
@@ -512,7 +514,7 @@ Stats use one SQL query with `GROUP BY provider` and `percentile_cont` via Prism
   (`overflow-y: auto`, `overflow-x: hidden`, long words wrap) · composer pinned at the bottom, with the privacy link under it. Viewport meta
   `interactive-widget=resizes-content` so the composer stays above the on-screen keyboard (checked once on a real
   phone; Playwright cannot show it). Content max width ~768 px, centred; works from 360 px up.
-- Upload: drop zone (keyboard focusable, Enter/Space opens picker) + "Choose file" button; shows file name and size;
+- Upload: drop zone + "Choose file" button, which takes the keyboard focus (the zone itself does not: decision 41); shows file name and size;
   progress bar for upload, then "Reading your CV…"; errors inline under the drop zone; the retention notice is
   visible before upload.
 - Review: typing indicator and Cancel while waiting; cards for Verdict, Strengths (3), Fixes (3), Rewritten bullets
