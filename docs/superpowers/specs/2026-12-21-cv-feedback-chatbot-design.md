@@ -486,7 +486,7 @@ Reloading the page also clears the CV; `beforeunload` warns first.
 
 `POST /admin/login`, `POST /admin/logout`, `GET /admin/stats`, `GET /admin/calls?limit=50`,
 `GET /admin/providers`, `PUT /admin/providers`, `GET /admin/prompts/:kind`, `POST /admin/prompts/:kind`,
-`POST /admin/prompts/:kind/:version/activate`. Public: `GET /config/public`, `GET /health` (no secret required).
+`POST /admin/prompts/:kind/:version/activate`. Public, without sign-in: `GET /config/public` (the shared secret is required, §3) and `GET /health` (no secret).
 
 `GET /health` answers 200 whenever the API runs, with `{ "status": "ok", "db": "ok" | "disabled" | "down" }`. `disabled`
 means `DATABASE_URL` is not set.
@@ -514,7 +514,7 @@ Stats use one SQL query with `GROUP BY provider` and `percentile_cont` via Prism
   (`overflow-y: auto`, `overflow-x: hidden`, long words wrap) · composer pinned at the bottom, with the privacy link under it. Viewport meta
   `interactive-widget=resizes-content` so the composer stays above the on-screen keyboard (checked once on a real
   phone; Playwright cannot show it). Content max width ~768 px, centred; works from 360 px up.
-- Upload: drop zone (keyboard focusable, Enter/Space opens picker) + "Choose file" button; shows file name and size;
+- Upload: drop zone + "Choose file" button, which takes the keyboard focus (the zone itself does not: decision 41); shows file name and size;
   progress bar for upload, then "Reading your CV…"; errors inline under the drop zone; the retention notice is
   visible before upload.
 - Review: typing indicator and Cancel while waiting; cards for Verdict, Strengths (3), Fixes (3), Rewritten bullets

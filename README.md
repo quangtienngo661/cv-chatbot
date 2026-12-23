@@ -161,6 +161,9 @@ Checklist for the first deployment:
 
 - [ ] Groq: Zero Data Retention turned on (keep a screenshot).
 - [ ] AWS: a budget alarm at 1 USD; read the account's free-plan status (the current free plan is credit based).
+- [ ] AWS: pick the instance type from
+      `aws ec2 describe-instance-types --filters Name=free-tier-eligible,Values=true`, and check whether a public IPv4
+      address (the Elastic IP) is free on this account.
 - [ ] Provider consoles: read the real free-plan limits and set the `*_DAILY_REQUESTS` values from them.
 - [ ] Server: a free-tier instance with Docker, the Compose plugin and a swap file; ports 22 (key only), 80 and 443 open.
 - [ ] Server: the env file at `~/cv-chatbot/.env`.
