@@ -5,6 +5,6 @@
     "outDir": "./dist-eval",
     "sourceMap": false
   },
-  "include": ["src", "eval"],
+  "include": ["src", "eval", "smoke"],
   "exclude": ["**/*.spec.ts", "**/*.spec-helper.ts"]
 }

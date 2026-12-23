@@ -7,21 +7,16 @@ import type { ProviderId } from '@cvf/shared';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module.js';
 import { ApiError } from '../src/common/api-error.js';
-import { configuredProviders, loadConfig } from '../src/config/env.js';
+import { configuredProviders } from '../src/config/env.js';
 import { SETTINGS_SOURCE, type SettingsSource } from '../src/provider-settings/settings-source.js';
 import { ReviewService } from '../src/review/review.service.js';
 import { checkReview, type Checks, type Outcome } from './checks.js';
+import { liveConfig } from './live-config.js';
 
 /** Free plans allow few tokens a minute, so a refusal for that is waited out. */
 const ATTEMPTS = 3;
 
-// The run needs no web app and no database: the settings it does not use get placeholders.
-const config = loadConfig({
-  ...process.env,
-  PROXY_SHARED_SECRET: process.env['PROXY_SHARED_SECRET'] || 'eval-only-not-used-0000',
-  WEB_ORIGIN: process.env['WEB_ORIGIN'] || 'http://localhost:3000',
-  DATABASE_URL: '',
-});
+const config = liveConfig(process.env);
 const providers = [...configuredProviders(config.env)];
 if (providers.length === 0) {
   console.error('No provider key set');

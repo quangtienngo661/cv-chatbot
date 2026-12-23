@@ -27,5 +27,7 @@ export const TUNING = {
   } as Record<ProviderId, ProviderLimits>,
   runtimeLimits: { maxCvTokens: 3000, maxHistoryPairs: 4 } as RuntimeLimits,
   reasoningEffort: { groq: 'low', cloudflare: 'low', gemini: null } as Record<ProviderId, 'low' | null>,
+  /** Low, because the provider's default of 1 made the model embellish CVs in some runs and not in others. */
+  temperature: 0.2 as number,
   groqStrictSchema: true as boolean,
 };

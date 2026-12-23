@@ -79,6 +79,7 @@ describe('request', () => {
     expect(calls[0]!.body).toEqual({
       model: 'the-model',
       messages: request.messages,
+      temperature: 0.2,
       [capName]: 1500,
       reasoning_effort: 'low',
     });
@@ -207,6 +208,13 @@ describe('errors', () => {
     expect((await errorOf(429, body, 'cloudflare')).kind).toBe('rate_limited');
   });
 
+  // Cloudflare answers a model it does not know with a 400, so the next service has to be tried.
+  it('treats Cloudflare code 5007, an unknown model, as a service that cannot serve', async () => {
+    const body = { success: false, errors: [{ code: 5007, message: 'No such model' }] };
+    const error = await errorOf(400, body, 'cloudflare');
+    expect([error.kind, error.httpStatus]).toEqual(['unavailable', 400]);
+  });
+
   it('treats a 400 about the JSON schema as an invalid answer', async () => {
     const body = { error: { code: 'json_validate_failed', message: 'Failed to generate JSON' } };
     expect((await errorOf(400, body)).kind).toBe('invalid_output');
@@ -256,14 +264,18 @@ describe('REVIEW_PROVIDER_SCHEMA', () => {
     expect(JSON.stringify(REVIEW_PROVIDER_SCHEMA)).not.toMatch(/minItems|maxItems|minLength|maxLength/);
   });
 
-  it('asks for the same keys as ReviewSchema, all required', () => {
+  it('asks for the same keys as ReviewSchema, all required, and what each bullet leaves open before its rewrite', () => {
     const shape = ReviewSchema.shape;
     const properties = REVIEW_PROVIDER_SCHEMA.properties;
     expect(Object.keys(properties)).toEqual(Object.keys(shape));
     expect(REVIEW_PROVIDER_SCHEMA.required).toEqual(Object.keys(shape));
     for (const key of ['strengths', 'fixes', 'rewrites'] as const) {
       const item = properties[key].items;
-      expect(Object.keys(item.properties)).toEqual(Object.keys(shape[key].element.shape));
+      const own = Object.keys(shape[key].element.shape);
+      expect(Object.keys(item.properties)).toEqual(
+        key === 'rewrites' ? ['original', 'unknown', 'improved', 'why'] : own,
+      );
+      expect(Object.keys(item.properties)).toEqual(expect.arrayContaining(own));
       expect([item.required, item.additionalProperties]).toEqual([Object.keys(item.properties), false]);
     }
   });

@@ -50,6 +50,9 @@
 | 39 | Where AI limits are set | Environment variables, per provider | Owner |
 | 40 | Settings and prompts while the database is down | The values last read | Owner (after review) |
 | 41 | Keyboard focus on the drop zone | On the "Choose file" button only | Owner (after review) |
+| 42 | Token estimate after the measurements | Keep `chars / 3` | Owner |
+| 43 | Figures the model made up | Tighten both prompts and measure again | Owner |
+| 44 | Figures the model still made up after decision 43 | Check them in code as well: one repair call, then a placeholder | Owner |
 
 ## 1. Optional items in scope
 
@@ -487,6 +490,45 @@ The spec asked for a focusable drop zone that opens the file picker on Enter or 
 |---|---|---|
 | The zone takes focus too (as first specified) | One more way to open the picker; a focusable zone around a button nests interactive controls, an accessibility defect | replaced |
 | Only the "Choose file" button takes focus (rec.) | Keyboard users still pick a file; dragging stays a pointer action | ✅ |
+
+## 42. Token estimate after the measurements (2026-12-23)
+
+A review on Groq cost 924 and 1,019 tokens where `chars / 3` gave 904 and 900. The CV text alone stayed under its
+estimate; the difference is the schema and framing that Groq adds. The plan said to lower the divisor in that case.
+
+| Option | Trade-off | |
+|---|---|---|
+| Keep 3 (rec.) | The longest CV stays 9,000 characters; prompts are far below the 5,000 input tokens allowed | ✅ |
+| Lower to 2.5, as the plan said | More margin; the longest CV drops to 7,500 characters for a fixed overhead | |
+
+## 43. Figures the model made up (2026-12-23)
+
+With the real Groq model, rewritten bullets claimed figures the CV does not contain ("15%", "10+", "24/7") in 3 of 3
+runs of one eval case, against decision 35.
+
+| Option | Trade-off | |
+|---|---|---|
+| Tighten both prompts and measure again (rec.) | No code; a model can still slip | ✅ |
+| Also reject such a review in code and repair it | Stronger for the review; more calls, honest numbers could be refused, chat still relies on the prompt | |
+| Keep the prompts and state the limit | Free; `eval:live` stays failing | |
+
+## 44. Figures the model still made up after decision 43 (2026-12-23)
+
+The owner tried the app with a real CV and asked for prompts that stop the model from making things up. 18 rounds against
+Groq (one partly on Cloudflare) made it rarer but not impossible: a round with a stricter prompt still gave "30+ students".
+
+| Option | Trade-off | |
+|---|---|---|
+| Prompts only | No extra calls; a made-up figure can still reach the user now and then | |
+| Prompts, plus a check in code for the review (rec.) | An extra call when the check finds something; covers figures only, not other claims, and not the chat | ✅ |
+
+Chosen while building it, within that decision:
+
+- The repair call also runs when a rewrite drops a figure of the original bullet.
+- If the repair fails or has an invented figure too, the review is shown with `[number]` in its place. Moving to the next
+  provider would cost up to two more calls for the same model.
+- Prompt changes that worked: `temperature` 0.2, a list of what the CV leaves open before each rewrite, a short reminder
+  after each chat question, and questions about gaps instead of sample lines.
 
 ## Revisions after the independent review (2026-12-21)
 

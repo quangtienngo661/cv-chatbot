@@ -12,6 +12,11 @@ describe('parseReview', () => {
     expect(parseReview(text)).toEqual({ ok: true, review: STUB_REVIEW });
   });
 
+  it('drops the list of what a bullet leaves open, which only the model needs', () => {
+    const rewrites = STUB_REVIEW.rewrites.map((r) => ({ ...r, unknown: ['how many'] }));
+    expect(parseReview(JSON.stringify({ ...STUB_REVIEW, rewrites }))).toEqual({ ok: true, review: STUB_REVIEW });
+  });
+
   it.each([
     ['no object', 'I cannot review this.', 'no JSON object'],
     ['broken JSON', '{"verdict": "a",', 'no JSON object'],

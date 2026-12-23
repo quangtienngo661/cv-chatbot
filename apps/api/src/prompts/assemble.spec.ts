@@ -59,7 +59,7 @@ describe('assembleReview', () => {
 });
 
 describe('assembleChat', () => {
-  it('puts the CV, the review, the conversation and then the question', () => {
+  it('puts the CV, the review, the conversation, the question and then the reminder', () => {
     expect(userOf(chat({ history }))).toBe(
       [
         `<cv_document id="id0123456789">\n${CV}\n</cv_document>`,
@@ -67,6 +67,8 @@ describe('assembleChat', () => {
         '<conversation id="id0123456789">\nUser: Which bullet first?\nAssistant: The REST API one.\n</conversation>',
         '',
         'Question: What next?',
+        '',
+        '(Under 200 words, no table. About me, use only what the CV says. Suggest no new line, tool or interest for my CV: ask me about each gap instead.)',
       ].join('\n'),
     );
     expect(chat()).toHaveLength(2);

@@ -221,6 +221,9 @@ An admin enabling Gemini therefore never sends an existing user's CV to Google w
 - **Token estimate:** `ceil(chars / 3)`, deliberately conservative so Vietnamese and other non-ASCII CVs are not
   undercounted (≈ 9,000 characters at the limit). S3/S4 measure real token counts on an English and a Vietnamese CV
   and tune the divisor; a real tokenizer is the upgrade if the estimate proves too rough.
+  Measured 2026-12-23 (S4): the CV text alone costs fewer tokens than estimated (English 343 for an estimate of 395,
+  Vietnamese 438 for 392, both including about 70 tokens of Groq's own framing). A whole review on Groq costs more than
+  estimated (924 for 904, 1,019 for 900), because Groq adds the schema and the framing. The divisor stays 3 (decision 42).
 - Over-long CVs are **rejected, not truncated**: a review must never be based on a silently cut CV.
 - The same limits are re-checked on `/review` and `/chat` (§4.6).
 - UI copy is English; the exact wording is finalised during implementation.
@@ -231,7 +234,7 @@ An admin enabling Gemini therefore never sends an existing user's CV to Google w
 
 | Order | Provider | Model (default) | Data policy (official docs, read 2026-12-21) | Free tier |
 |---|---|---|---|---|
-| 1 | Groq | `openai/gpt-oss-120b` | No retention by default; reliability/abuse logs up to 30 days unless **Zero Data Retention** is on. The page says nothing about training. **ZDR must be enabled** (deploy checklist, §13.5) | The docs' rate-limit table is labelled "base limits for the Developer plan" (10 RPM, 100 RPD, 8K TPM, 200K TPD per model). Free-plan numbers must be read from the console limits page → S5 |
+| 1 | Groq | `openai/gpt-oss-120b` | No retention by default; reliability/abuse logs up to 30 days unless **Zero Data Retention** is on. The page says nothing about training. **ZDR must be enabled** (deploy checklist, §13.5) | The docs' rate-limit table is labelled "base limits for the Developer plan" (10 RPM, 100 RPD, 8K TPM, 200K TPD per model). Response headers on the free plan, 2026-12-23: 100 requests a day, 8,000 tokens a minute (our default of 90 a day is 90 %). The daily token cap is only in the console |
 | 2 | Cloudflare Workers AI | `@cf/openai/gpt-oss-120b` | "does not use Customer Content … to train AI models"; no retention after processing | 10,000 neurons/day, reset 00:00 UTC (≈66 reviews at 3K in + 800 out, before reasoning tokens); 300 RPM |
 | 3 | Gemini (disabled by default) | Flash model, ID chosen from docs when the adapter is built | Free tier: inputs/outputs used to improve products, human reviewers may read them | Not published as fixed numbers |
 
@@ -255,7 +258,11 @@ All real adapters use the `openai` SDK purely as an HTTP client (`maxRetries: 0`
   `stream: true`; `gpt-oss-120b` supports `reasoning_effort` (VERIFIED, Cloudflare model page). `/responses` is
   non-streaming and not used.
 - Gemini: `https://generativelanguage.googleapis.com/v1beta/openai/`, streaming supported (VERIFIED).
-- Error shapes (especially Cloudflare's daily-quota error) are **ASSUMPTION** → S2.
+- Error shapes (S2, 2026-12-23): a bad key is 401 on both (Cloudflare code 10000). An unknown model is 404 on Groq and
+  **400 with code 5007** on Cloudflare, which is mapped to "cannot serve" like a 404. The daily-quota error could not be
+  triggered cheaply; its mapping (429, code 3036) follows Cloudflare's docs (**ASSUMPTION**).
+- Cloudflare latency (S2, 2026-12-23): reviews took 4.4 to 9.1 s over 3 calls, all valid, with 540 to 654 output tokens,
+  so `max_tokens` is honoured and the 20 s attempt timeout stays. Chat replied first after 0.5 to 0.7 s.
 - The `stub` adapter returns scripted responses for tests and local development. It loads only with `AI_STUB=1`, and the
   API refuses to start when `AI_STUB=1` and `NODE_ENV=production`. The E2E container therefore runs the production
   build with `NODE_ENV=test`.
@@ -278,6 +285,7 @@ those in `consentedProviders`, skips providers in cooldown or over their daily b
 | 400 caused by the JSON schema / JSON mode | Treat as `invalid_output` → repair call or next provider |
 | Any other 400 | Stop: our bug. `INTERNAL_ERROR`, logged |
 | Review JSON fails zod | One repair call that includes the zod error → if still invalid, next provider |
+| A rewritten bullet has a figure the CV does not, or drops one of the original | The same one repair call, naming the figures → if it fails or is still wrong, show the review with `[number]` over each invented figure (decision 44) |
 | Output contains the canary | Discard, outcome `injection_suspected` → next provider (review); abort stream with `INJECTION_SUSPECTED` (chat) |
 
 All providers exhausted → `ALL_PROVIDERS_FAILED`, `RATE_LIMITED` (every provider in 429 cooldown) or
@@ -310,18 +318,22 @@ would store the conversation at the provider. Each chat request is assembled **s
 [review JSON in <prior_review> envelope]     ~600 tokens    static
 [up to 4 last user/assistant pairs in <conversation>]       variable; fewer with a long CV; earlier assistant replies cut to ~1,200 chars
 [new question ≤1,000 chars]
+[fixed reminder of the length and of the CV as the only source]
 ```
 
 - The static prefix (including the canary and envelope ids, §7) lets the provider reuse it via prompt caching. Groq: "cached tokens do not count towards your rate
-  limits" (VERIFIED). Whether `gpt-oss-120b` on Groq caches this prefix is **ASSUMPTION** → S3 (inspect
-  `cached_tokens` on turn 2).
+  limits" (VERIFIED). On Groq (S3, 2026-12-23)
+  `cached_tokens` was empty on turn 2 of both an English and a Vietnamese CV, and 256 or 512 on two other calls: caching
+  cannot be counted on. A long chat then reaches the per-minute limit sooner and moves to Cloudflare.
 - Before sending, the API estimates input tokens (§5 estimator) and makes the prompt fit the provider's `MAX_INPUT_TOKENS`
   (default 5,000): it shortens earlier replies, then drops the oldest pairs. When a long CV leaves no room for history, the
   review is sent in a short form. A provider the prompt can't fit is skipped.
 - Unfinished replies (stopped, interrupted, cut short) are part of the history and marked as such, so "continue" works.
 - Every call sets the provider's `MAX_OUTPUT_TOKENS` (default 1,500, tuned in S4) and `reasoning_effort: "low"`
   where the provider supports it (Cloudflare VERIFIED; Groq → S4).
-- Whether Groq counts the requested `max_completion_tokens` against TPM is **ASSUMPTION** → S4.
+- Groq does not count the requested `max_completion_tokens` against TPM (S4, 2026-12-23): a request asking for 4,000
+  took 663 to 792 of the minute's 8,000 tokens. It accepts `reasoning_effort: 'low'`.
+- Every call sends `temperature: 0.2`. With 1, two of two test reviews made up details of a job; with 0.2 fewer (decision 44).
 - Rolling summaries of old turns are out of scope (§15).
 
 ### 6.6 Review schema (`packages/shared`)
@@ -344,7 +356,9 @@ ReviewSchema = z.object({
 - Cloudflare's JSON mode does not list `gpt-oss-120b` (VERIFIED), so the Cloudflare review relies on the prompt plus
   zod validation and the repair call.
 - **No invented facts:** the review prompt tells the model to write a placeholder in square brackets, such as `[number]`,
-  wherever a rewritten bullet needs a fact the CV does not contain. The model's compliance is checked by `eval:live`.
+  wherever a rewritten bullet needs a fact the CV does not contain. The schema sent to the provider has one more field per
+  rewrite, `unknown`: the model lists what the CV leaves open before it writes. zod drops it. Code then checks the figures
+  of each rewrite against the CV (§6.3). Other made-up claims, and the chat, rely on the prompt.
 - The maximum lengths also protect `/chat`, where the browser sends the review back: without them it could carry arbitrary
   text past the token budget (§4.6). The prompt asks for shorter texts, so normal output has a margin.
 - **Language:** the review and all chat replies are in English, like the interface. CVs in other languages are accepted;

@@ -952,10 +952,10 @@ Uses one English and one Vietnamese fictional CV.
 | S5 Groq accepts the strict schema | keep | `groqStrictSchema: false` |
 | S5 free limits from the console | set the default `dailyRequests` to 90 % of each cap, in `tuning.ts` and `.env.example` | same |
 
-- [ ] Record results with date in the spec: replace each **ASSUMPTION** it settles. Cloudflare's daily-quota error can't be triggered
+- [x] Record results with date in the spec: replace each **ASSUMPTION** it settles. Cloudflare's daily-quota error can't be triggered
       cheaply; the mapping follows its docs (429, code 3036).
-- [ ] Run `pnpm eval:live`; paste the table in the PR. A failure is a finding for the owner, not a reason to weaken a check.
-- [ ] Commit `fix(ai): tune limits from provider smoke tests`.
+- [x] Run `pnpm eval:live`; paste the table in the PR. A failure is a finding for the owner, not a reason to weaken a check.
+- [x] Commit `fix(ai): tune limits from provider smoke tests`.
 
 ### Task 30: Deploy and check the real path (S1, S6)
 

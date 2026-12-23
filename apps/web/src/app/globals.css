@@ -275,6 +275,8 @@
   }
   .scroll {
     flex: 1;
+    /* Holds the hidden labels inside it: they are positioned, and would make the page itself scroll. */
+    position: relative;
     overflow: hidden auto;
     scrollbar-color: var(--color-line-strong) transparent;
   }

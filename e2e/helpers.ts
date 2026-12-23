@@ -45,6 +45,13 @@ export async function expectGoodScreen(page: Page) {
   );
   expect(overflowing, 'scrolls sideways').toEqual([]);
 
+  // Only the content area may scroll. If the page does too, the header and the question box scroll away with it.
+  const { scrollHeight, clientHeight } = await page.evaluate(() => {
+    const { scrollHeight, clientHeight } = document.documentElement;
+    return { scrollHeight, clientHeight };
+  });
+  expect(scrollHeight, 'the page itself scrolls down').toBe(clientHeight);
+
   const small: string[] = [];
   for (const target of await page
     .locator(

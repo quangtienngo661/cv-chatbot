@@ -45,6 +45,10 @@ answer that still reaches the limit gets a Continue button. See decision 39 in t
 | A PDF of about 2 kB could freeze the whole API for 24 s: trimming spaces took quadratic time | AI review of the finished build (planning session) | The trim is linear; a test reads such a file through the CV service and measures the stall |
 | The web app could not build on Vercel: the shared package was not built first | The same AI review, in a clean clone | `vercel.json` builds it, and CI runs that command from a fresh install |
 | The plan left out shadcn/ui, which the owner had chosen, and nobody asked | AI reviewers saw the build differ; the owner insisted the decision be followed | Button and Dialog are now built on shadcn/ui, with the look unchanged |
+| The real Groq model wrote figures the CV does not have into rewritten bullets | `eval:live`, then the same case repeated | The owner chose to tighten both prompts (decision 43) |
+| After that fix the model still made up details for a thin CV ("30+ students") and lost real figures of a full one | AI read the answers for the owner's CV; the owner asked for more rounds | New prompts, a lower temperature, and a check of the figures in code (decision 44) |
+| The question box moved out of view: hidden labels made the page itself scroll | The owner, using the app | Fixed, and the browser tests check that the page does not scroll |
+| An unknown Cloudflare model answers 400, which ended the request instead of moving on | Provider smoke test | Mapped to the next service, test first |
 
 ## Work log
 
@@ -56,6 +60,9 @@ answer that still reaches the limit gets a Continue button. See decision 39 in t
 | 2026-12-22 | Database, injection eval, admin pages, export (PRs #8, #9 and #11) | Code, tests, fixes after review | Allowed merging on green CI | CI, tests on a real Postgres, browser tests, AI review |
 | 2026-12-23 | Fixes from a review of the finished build: the PDF freeze, the Vercel build, blank review texts, a slow pattern, small gaps against the spec | Tests first, fixes | Approved the fix plan; kept the drop zone without keyboard focus (decision 41) | CI, tests on a real Postgres, browser tests, an upload of the hostile PDF to the built API |
 | 2026-12-23 | shadcn/ui for the button and the dialog, as decision 20 says | Code, dialog tests first, screenshots before and after | Required the decision to be followed | CI, component and browser tests, screenshot and style comparison at 360 and 1280 px |
+| 2026-12-23 | First test against real AI services: smoke tests S2 to S5, injection eval, one walk through the app | Smoke script, measurements, fixes | Entered the keys; kept the token estimate and chose the prompt fix (decisions 42 and 43) | `eval:live` 10 of 10 after the fix, measurements in the spec |
+| 2026-12-23 | Prompts that stop the model from making things up, a figure check in code, the question box, a database diagram | 18 prompt rounds with real calls, code, tests first | Reported the question box, asked for the prompt rounds and the diagram, approved the figure check (decision 44) | `eval:live` 10 of 10 before the figure check was added, reviews and answers through the running app, unit tests |
 
-**Not checked yet (2026-12-22):** no real AI service has been called and nothing is deployed. All results so far come from a
-stand-in for the AI services.
+**Not checked yet (2026-12-23):** no real call has needed the repair for a wrong figure yet, only tests did. The model can still make a claim without a figure, or credit one project with the work of
+another; only the prompt guards against that. Nothing is deployed. Gemini has not been called, and Cloudflare's daily-quota error has not
+been triggered.

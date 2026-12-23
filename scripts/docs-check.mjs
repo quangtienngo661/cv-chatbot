@@ -78,10 +78,36 @@ for (const [name, value] of Object.entries(defaults)) {
   }
 }
 
+const COLUMN_TYPES = { BigInt: 'bigint', Boolean: 'boolean', DateTime: 'timestamptz', Int: 'integer', String: 'text' };
+const schema = read('apps/api/prisma/schema.prisma');
+const mapped = (body, name) => body.match(/@@map\("(\w+)"\)/)?.[1] ?? name;
+const enums = Object.fromEntries(
+  [...schema.matchAll(/^enum (\w+) \{([\s\S]*?)^\}/gm)].map(([, name, body]) => [name, mapped(body, name)]),
+);
+const inSchema = [...schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)].flatMap(([, model, body]) =>
+  [...body.matchAll(/^ {2}(\w+) +(\w+)\??(.*)$/gm)].map(([, field, type, rest]) => {
+    const column = rest.match(/(?<!@)@map\("(\w+)"\)/)?.[1] ?? field;
+    const columnType = rest.includes('@db.Uuid') ? 'uuid' : (enums[type] ?? COLUMN_TYPES[type] ?? type);
+    return `${mapped(body, model)}.${column} ${columnType}`;
+  }),
+);
+const diagram = (read('README.md') ?? '').match(/^```mermaid\r?\nerDiagram\r?\n([\s\S]*?)^```/m)?.[1] ?? '';
+const inDiagram = [...diagram.matchAll(/^ {2}(\w+) \{([\s\S]*?)^ {2}\}/gm)].flatMap(([, table, body]) =>
+  [...body.matchAll(/^ {4}(\w+) (\w+)/gm)].map(([, type, column]) => `${table}.${column} ${type}`),
+);
+checked.columns = inSchema.length;
+for (const column of inSchema) {
+  if (!inDiagram.includes(column)) problems.push(`README.md: the database diagram has no ${column}`);
+}
+for (const column of inDiagram) {
+  if (!inSchema.includes(column))
+    problems.push(`README.md: ${column} is in the database diagram but not in schema.prisma`);
+}
+
 if (problems.length > 0) {
   console.error(`docs-check failed:\n- ${problems.join('\n- ')}`);
   process.exit(1);
 }
 console.log(
-  `docs-check: ${checked.commands} commands, ${checked.paths} paths and ${checked.variables} variables are correct`,
+  `docs-check: ${checked.commands} commands, ${checked.paths} paths, ${checked.variables} variables and ${checked.columns} columns are correct`,
 );
