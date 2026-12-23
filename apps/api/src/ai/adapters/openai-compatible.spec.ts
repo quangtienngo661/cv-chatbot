@@ -207,6 +207,13 @@ describe('errors', () => {
     expect((await errorOf(429, body, 'cloudflare')).kind).toBe('rate_limited');
   });
 
+  // Cloudflare answers a model it does not know with a 400, so the next service has to be tried.
+  it('treats Cloudflare code 5007, an unknown model, as a service that cannot serve', async () => {
+    const body = { success: false, errors: [{ code: 5007, message: 'No such model' }] };
+    const error = await errorOf(400, body, 'cloudflare');
+    expect([error.kind, error.httpStatus]).toEqual(['unavailable', 400]);
+  });
+
   it('treats a 400 about the JSON schema as an invalid answer', async () => {
     const body = { error: { code: 'json_validate_failed', message: 'Failed to generate JSON' } };
     expect((await errorOf(400, body)).kind).toBe('invalid_output');
