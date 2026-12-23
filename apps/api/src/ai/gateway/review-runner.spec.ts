@@ -6,6 +6,12 @@ import { CANARY, input, settle, setup, type Step } from './fakes.spec-helper.js'
 import { ReviewRunner } from './review-runner.js';
 
 const good: Step = { reply: JSON.stringify(STUB_REVIEW) };
+const withRewrite = (improved: string) => ({
+  ...STUB_REVIEW,
+  rewrites: [STUB_REVIEW.rewrites[0]!, { original: 'Built 120 routes.', improved, why: 'b' }],
+});
+const invented: Step = { reply: JSON.stringify(withRewrite('Built 120 routes for 30 clients.')) };
+const hidden = withRewrite('Built 120 routes for [number] clients.');
 const bad: Step = { reply: '{"verdict": "only"}' };
 const leak: Step = { reply: JSON.stringify({ ...STUB_REVIEW, verdict: CANARY }) };
 const fail = (kind: ConstructorParameters<typeof ProviderError>[0], status?: number, retryAfterMs?: number): Step => ({
@@ -15,7 +21,11 @@ const fail = (kind: ConstructorParameters<typeof ProviderError>[0], status?: num
 function reviewer(o: Parameters<typeof setup>[0]) {
   const s = setup(o);
   const runner = new ReviewRunner(s.gateway);
-  return { ...s, run: (over: Parameters<typeof input>[0] = {}) => settle(runner.run(input(over))) };
+  return {
+    ...s,
+    run: (over: Parameters<typeof input>[0] = {}) =>
+      settle(runner.run({ ...input(over), cvText: 'Built 120 routes.' })),
+  };
 }
 
 describe('ReviewRunner', () => {
@@ -103,6 +113,44 @@ describe('ReviewRunner', () => {
       /^Your last reply was not valid: .*strengths: .*\. Reply again with the JSON object only\.$/,
     );
     expect(r.outcomes()).toEqual(['invalid_output', 'ok']);
+  });
+
+  it('asks once for a repair when a rewrite has a figure that the CV does not', async () => {
+    const r = reviewer({ groq: [invented, good] });
+    expect((await r.run()).value?.review).toEqual(STUB_REVIEW);
+    expect(r.groq.calls[1]!.request.messages[2]!.content).toBe(
+      'Your last reply was not valid: "improved" used 30, which the CV does not contain: write a placeholder in ' +
+        'square brackets instead. Reply again with the JSON object only.',
+    );
+    expect(r.outcomes()).toEqual(['invalid_output', 'ok']);
+  });
+
+  it('shows a placeholder when the repair has an invented figure too', async () => {
+    const r = reviewer({ groq: [invented], cloudflare: [good] });
+    expect((await r.run()).value?.review).toEqual(hidden);
+    expect([r.groq.calls.length, r.cloudflare.calls.length]).toEqual([2, 0]);
+    expect(r.outcomes()).toEqual(['invalid_output', 'ok']);
+  });
+
+  it.each<[string, Step, Record<string, string>]>([
+    ['is rate limited', fail('rate_limited', 429, 30_000), {}],
+    ['gets a 503', fail('server_error', 503), {}],
+    ['times out', { hang: true }, {}],
+    ['is not a review', bad, {}],
+    ['is cut off', { reply: '{"verdict": "Sol', truncated: true }, {}],
+    ['does not fit the daily budget', good, { GROQ_DAILY_REQUESTS: '1' }],
+  ])('keeps the first review, with a placeholder, when the repair %s', async (_, repair, env) => {
+    const r = reviewer({ groq: [invented, repair], cloudflare: [good], env });
+    const logs = captureLogs();
+    const { value } = await r.run();
+    logs.restore();
+    expect(value).toMatchObject({ review: hidden, provider: 'groq' });
+    expect(r.cloudflare.calls).toHaveLength(0);
+  });
+
+  it('drops the first review when the repair contains the canary', async () => {
+    const r = reviewer({ groq: [invented, leak], cloudflare: [good] });
+    expect((await r.run()).value).toMatchObject({ review: STUB_REVIEW, provider: 'cloudflare' });
   });
 
   it('gives INVALID_OUTPUT after two bad replies from each provider', async () => {
