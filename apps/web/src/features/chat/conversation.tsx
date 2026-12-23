@@ -70,7 +70,7 @@ export function Conversation(props: {
           </div>
         </div>
         {paused && (
-          <Button className="jump rounded-[22px]" onClick={jump}>
+          <Button shape="pill" className="jump" onClick={jump}>
             <Icon name="down" />
             New messages
           </Button>

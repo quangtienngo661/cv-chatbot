@@ -7,7 +7,7 @@ import type { ComponentProps } from 'react';
 const buttonVariants = cva(
   [
     'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap px-4 font-medium',
-    'rounded-control border border-transparent transition-[background-color,border-color] duration-150 ease-[ease]',
+    'border border-transparent transition-[background-color,border-color] duration-150 ease-[ease]',
     'active:[transform:translateY(1px)]',
     'disabled:cursor-not-allowed disabled:bg-tint disabled:text-muted disabled:[transform:none]',
     'aria-disabled:cursor-not-allowed aria-disabled:bg-tint aria-disabled:text-muted aria-disabled:[transform:none]',
@@ -24,14 +24,19 @@ const buttonVariants = cva(
         default: '',
         icon: 'min-h-12 w-12 flex-none px-0',
       },
+      // A variant, not a class of the caller's: cn does not see that `rounded-control` sets the same property.
+      shape: {
+        control: 'rounded-control',
+        pill: 'rounded-[22px]',
+      },
     },
-    defaultVariants: { variant: 'default', size: 'default' },
+    defaultVariants: { variant: 'default', size: 'default', shape: 'control' },
   },
 );
 
 type Props = ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean };
 
-export function Button({ className, variant, size, asChild = false, type = 'button', ...props }: Props) {
+export function Button({ className, variant, size, shape, asChild = false, type = 'button', ...props }: Props) {
   const Component = asChild ? Slot.Root : 'button';
-  return <Component type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+  return <Component type={type} className={cn(buttonVariants({ variant, size, shape }), className)} {...props} />;
 }
