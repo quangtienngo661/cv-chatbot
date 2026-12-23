@@ -24,6 +24,10 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Vercel builds from a fresh install, with its own command. This has to stay ahead of any step that builds shared.
+      - name: Build the web app as Vercel does
+        working-directory: apps/web
+        run: eval "$(node -p "require('./vercel.json').buildCommand")"
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

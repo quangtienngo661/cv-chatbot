@@ -38,4 +38,26 @@ describe('ReviewSchema', () => {
     expect(rejects((r) => void (r.rewrites[0]!.improved = 'x'.repeat(601)))).toBe(true);
     expect(rejects((r) => void (r.suggestedQuestions[0] = 'x'.repeat(121)))).toBe(true);
   });
+
+  const texts: [string, (r: Review, text: string) => void][] = [
+    ['verdict', (r, text) => (r.verdict = text)],
+    ['strengths.0.title', (r, text) => (r.strengths[0]!.title = text)],
+    ['strengths.0.detail', (r, text) => (r.strengths[0]!.detail = text)],
+    ['fixes.0.title', (r, text) => (r.fixes[0]!.title = text)],
+    ['fixes.0.detail', (r, text) => (r.fixes[0]!.detail = text)],
+    ['rewrites.0.original', (r, text) => (r.rewrites[0]!.original = text)],
+    ['rewrites.0.improved', (r, text) => (r.rewrites[0]!.improved = text)],
+    ['rewrites.0.why', (r, text) => (r.rewrites[0]!.why = text)],
+    ['suggestedQuestions.0', (r, text) => (r.suggestedQuestions[0] = text)],
+  ];
+
+  // The message goes into the repair prompt, so it has to say what is wrong.
+  it.each(texts)('rejects an empty %s, and says why', (path, set) => {
+    for (const text of ['', '  ', '\n\t']) {
+      const review = validReview();
+      set(review, text);
+      const result = ReviewSchema.safeParse(review);
+      expect(result.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([[path, 'must not be empty']]);
+    }
+  });
 });

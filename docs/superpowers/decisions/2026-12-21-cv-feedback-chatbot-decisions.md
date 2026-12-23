@@ -49,6 +49,7 @@
 | 38 | Language of AI output | English only | Owner |
 | 39 | Where AI limits are set | Environment variables, per provider | Owner |
 | 40 | Settings and prompts while the database is down | The values last read | Owner (after review) |
+| 41 | Keyboard focus on the drop zone | On the "Choose file" button only | Owner (after review) |
 
 ## 1. Optional items in scope
 
@@ -476,6 +477,16 @@ because the code defaults have it on.
 |---|---|---|
 | Code defaults (as first designed) | Always known what runs during an outage; an admin's "off" and activated prompt stop applying, and the admin page is down too | replaced |
 | Keep the values last read, code defaults only if nothing was read since the start (rec.) | "Off" stays off and the chosen prompt stays; a restart during an outage still gets the defaults | ✅ |
+
+## 41. Keyboard focus on the drop zone (2026-12-23)
+
+The spec asked for a focusable drop zone that opens the file picker on Enter or Space. The build gave the focus to the
+"Choose file" button inside the zone only.
+
+| Option | Trade-off | |
+|---|---|---|
+| The zone takes focus too (as first specified) | One more way to open the picker; a focusable zone around a button nests interactive controls, an accessibility defect | replaced |
+| Only the "Choose file" button takes focus (rec.) | Keyboard users still pick a file; dragging stays a pointer action | ✅ |
 
 ## Revisions after the independent review (2026-12-21)
 

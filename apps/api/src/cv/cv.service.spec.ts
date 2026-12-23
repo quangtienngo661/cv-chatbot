@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { makeDensePdf, makePdf } from '../../test/fixtures/pdf.js';
+import { makeDensePdf, makePdf, makeSpacesPdf } from '../../test/fixtures/pdf.js';
 import { captureLogs } from '../../test/helpers.js';
 import type { ApiError } from '../common/api-error.js';
 import { loadAiLimits } from '../config/env.js';
@@ -139,23 +139,42 @@ describe('CvService', () => {
   });
 });
 
+/** The result of reading a file, and the longest time the event loop was held meanwhile. */
+async function parsedWhileBeating(service: CvService, file: Buffer) {
+  let longestGap = 0;
+  let last = performance.now();
+  const beat = setInterval(() => {
+    longestGap = Math.max(longestGap, performance.now() - last);
+    last = performance.now();
+  }, 20);
+
+  const code = await codeOf(service.parse(file));
+  // One more beat, so that a stall at the very end is measured too.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  clearInterval(beat);
+  return { code, longestGap };
+}
+
 describe('a PDF that takes too long to read', () => {
   it('is given up on in time, while the rest of the API keeps answering', async () => {
     const dense = makeDensePdf(40);
     expect(dense.length).toBeLessThan(MB4);
-    let longestGap = 0;
-    let last = performance.now();
-    const beat = setInterval(() => {
-      longestGap = Math.max(longestGap, performance.now() - last);
-      last = performance.now();
-    }, 20);
 
-    const code = await codeOf(new CvService(new UnpdfParser(), limits, 1000).parse(dense));
-    // One more beat, so that a stall at the very end is measured too.
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    clearInterval(beat);
+    const { code, longestGap } = await parsedWhileBeating(new CvService(new UnpdfParser(), limits, 1000), dense);
 
     expect(code).toBe('CV_UNREADABLE');
+    expect(longestGap).toBeLessThan(500);
+  }, 60_000);
+});
+
+describe('a small PDF with a very long run of spaces', () => {
+  it('is refused as too long, while the rest of the API keeps answering', async () => {
+    const spaces = makeSpacesPdf(150_000);
+    expect(spaces.length).toBeLessThan(10_000);
+
+    const { code, longestGap } = await parsedWhileBeating(new CvService(new UnpdfParser(), limits), spaces);
+
+    expect(code).toBe('CV_TOO_LONG');
     expect(longestGap).toBeLessThan(500);
   }, 60_000);
 });

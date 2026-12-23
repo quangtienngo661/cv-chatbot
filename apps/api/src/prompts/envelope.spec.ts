@@ -39,4 +39,12 @@ describe('neutralise', () => {
     const text = 'a <b>bold</b> conversation about <cv_documents> and 3 < 4 > 2';
     expect(neutralise(text)).toBe(text);
   });
+
+  // A CV on a paid plan can be this long, and the match runs on the main thread.
+  it('takes no longer for a long run of spaces after a "<"', () => {
+    const text = `<${' '.repeat(60_000)}x`;
+    const started = performance.now();
+    expect(neutralise(text)).toBe(text);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
 });

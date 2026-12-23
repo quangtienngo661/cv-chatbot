@@ -35,6 +35,9 @@ export const reviewsByTheSecondService = () => calls("provider = 'cloudflare' AN
 
 /** What every screen has to satisfy. */
 export async function expectGoodScreen(page: Page) {
+  // After a redirect the page can be without its title for a moment. One that never gets a title still fails here.
+  await expect(page).toHaveTitle(/\S/);
+
   const overflowing = await page.evaluate(() =>
     [document.documentElement, ...document.querySelectorAll('.scroll, .page')]
       .filter((element) => element.scrollWidth !== element.clientWidth)
