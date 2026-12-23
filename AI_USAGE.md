@@ -42,9 +42,9 @@ answer that still reaches the limit gets a Continue button. See decision 39 in t
 | Streamed answers would have appeared all at once, because Next.js compression held them back | A trial run during planning, not reading the code | Stream responses are sent with `no-transform` |
 | The admin password could end up in the page address if the form was sent before the page had loaded fully | AI review of the admin pages | Fixed in PR #9 |
 | The design switched a service the admin had turned off back on while the database was down | AI review of the database and admin work | The owner chose to keep the settings last read (decision 40, PR #11) |
-| A 1 kB PDF could freeze the whole API for 24 s: trimming spaces took quadratic time | AI review of the finished build (planning session) | The trim is linear; a test uploads such a file |
+| A PDF of about 2 kB could freeze the whole API for 24 s: trimming spaces took quadratic time | AI review of the finished build (planning session) | The trim is linear; a test reads such a file through the CV service and measures the stall |
 | The web app could not build on Vercel: the shared package was not built first | The same AI review, in a clean clone | `vercel.json` builds it, and CI runs that command from a fresh install |
-| The plan left out shadcn/ui, which the owner had chosen, and nobody asked | AI reviewers saw the build differ; the owner insisted the decision be followed | A separate pull request adds it |
+| The plan left out shadcn/ui, which the owner had chosen, and nobody asked | AI reviewers saw the build differ; the owner insisted the decision be followed | Button and Dialog are now built on shadcn/ui, with the look unchanged |
 
 ## Work log
 
@@ -55,6 +55,7 @@ answer that still reaches the limit gets a Continue button. See decision 39 in t
 | 2026-12-22 | Core flow: upload, review, chat (PRs #1 to #7) | Code, tests, fixes after review | Allowed merging on green CI | CI, browser tests, AI review |
 | 2026-12-22 | Database, injection eval, admin pages, export (PRs #8, #9 and #11) | Code, tests, fixes after review | Allowed merging on green CI | CI, tests on a real Postgres, browser tests, AI review |
 | 2026-12-23 | Fixes from a review of the finished build: the PDF freeze, the Vercel build, blank review texts, a slow pattern, small gaps against the spec | Tests first, fixes | Approved the fix plan; kept the drop zone without keyboard focus (decision 41) | CI, tests on a real Postgres, browser tests, an upload of the hostile PDF to the built API |
+| 2026-12-23 | shadcn/ui for the button and the dialog, as decision 20 says | Code, dialog tests first, screenshots before and after | Required the decision to be followed | CI, component and browser tests, screenshot and style comparison at 360 and 1280 px |
 
 **Not checked yet (2026-12-22):** no real AI service has been called and nothing is deployed. All results so far come from a
 stand-in for the AI services.
