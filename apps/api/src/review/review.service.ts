@@ -28,6 +28,7 @@ export class ReviewService {
 
       const result = await this.runner.run({
         requestId,
+        cvText: request.cvText,
         consented: request.consentedProviders,
         signal,
         buildPrompt: (maxInputTokens) => (tokens <= maxInputTokens ? prompt : null),

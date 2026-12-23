@@ -2,6 +2,7 @@ import type { ProviderId, Review } from '@cvf/shared';
 import { Injectable } from '@nestjs/common';
 import { log } from '../../common/logger.js';
 import { TUNING } from '../../config/tuning.js';
+import { figureProblem, hideInventedFigures } from './figures.js';
 import {
   completionRequest,
   Gateway,
@@ -13,6 +14,11 @@ import {
 import { parseReview } from './parse-review.js';
 import { pause, withDeadline } from './timeouts.js';
 
+export interface ReviewInput extends GatewayInput {
+  /** The figures in the rewritten bullets are checked against it. */
+  cvText: string;
+}
+
 export interface ReviewResult {
   review: Review;
   provider: ProviderId;
@@ -23,11 +29,11 @@ export interface ReviewResult {
 export class ReviewRunner {
   constructor(private readonly gateway: Gateway) {}
 
-  async run(input: GatewayInput): Promise<ReviewResult> {
+  async run(input: ReviewInput): Promise<ReviewResult> {
     const run = await this.gateway.open('review', input);
     const deadlineAt = Date.now() + TUNING.review.requestTimeoutMs;
     for (const candidate of run.candidates) {
-      const result = await this.tryProvider(run, candidate, input.signal, deadlineAt);
+      const result = await this.tryProvider(run, candidate, input, deadlineAt);
       if (result) return result;
       if (Date.now() >= deadlineAt) break;
     }
@@ -38,7 +44,7 @@ export class ReviewRunner {
   private async tryProvider(
     run: GatewayRun,
     candidate: Candidate,
-    caller: AbortSignal,
+    { signal: caller, cvText }: ReviewInput,
     deadlineAt: number,
   ): Promise<ReviewResult | null> {
     const { adapter, prompt, setting } = candidate;
@@ -46,12 +52,14 @@ export class ReviewRunner {
     let messages = prompt.messages;
     let retries = 0;
     let repaired = false;
+    /** A valid review with wrong figures: shown with placeholders when the repair brings nothing better. */
+    let fallback: ReviewResult | null = null;
 
     for (;;) {
       const left = deadlineAt - Date.now();
-      if (left <= 0) return null;
+      if (left <= 0) return fallback;
       const finish = run.start(candidate);
-      if (!finish) return null;
+      if (!finish) return fallback;
 
       const attempt = withDeadline(Math.min(TUNING.review.attemptTimeoutMs[provider], left), caller);
       let reply;
@@ -61,7 +69,7 @@ export class ReviewRunner {
         const error = run.classify(candidate, thrown, attempt.expired);
         finish(outcomeOf(error.kind), { httpStatus: error.httpStatus });
         const delay = run.afterFailure(candidate, error, retries);
-        if (delay === null) return null;
+        if (delay === null) return fallback;
         retries++;
         await pause(Math.min(delay, deadlineAt - Date.now()), caller);
         continue;
@@ -75,19 +83,24 @@ export class ReviewRunner {
         return null;
       }
       const parsed = parseReview(text);
+      const problem = parsed.ok ? figureProblem(parsed.review, cvText) : parsed.reason;
       if (parsed.ok) {
-        finish('ok', { usage });
-        return { review: parsed.review, provider, model };
+        const result = { review: hideInventedFigures(parsed.review, cvText), provider, model };
+        if (problem === null || repaired) {
+          finish('ok', { usage });
+          return result;
+        }
+        fallback = result;
       }
       finish('invalid_output', { usage });
-      if (truncated) {
+      if (truncated && !parsed.ok) {
         // A repair under the same cap would be cut again.
         log.warn('review_truncated', { provider, raise: `${provider.toUpperCase()}_MAX_OUTPUT_TOKENS` });
-        return null;
+        return fallback;
       }
-      if (repaired) return null;
+      if (repaired) return fallback;
       repaired = true;
-      const repair = `Your last reply was not valid: ${parsed.reason}. Reply again with the JSON object only.`;
+      const repair = `Your last reply was not valid: ${problem}. Reply again with the JSON object only.`;
       messages = [...prompt.messages, { role: 'user', content: repair }];
     }
   }
