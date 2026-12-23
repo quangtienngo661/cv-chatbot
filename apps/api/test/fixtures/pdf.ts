@@ -31,18 +31,44 @@ export async function makePdf(o: { pages?: number; text?: string } = {}): Promis
 export function makeDensePdf(megabytes: number): Buffer {
   const line = 'BT /F1 8 Tf 10 10 Td (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) Tj ET\n';
   const content = deflateSync(line.repeat(Math.ceil((megabytes * 1_000_000) / line.length)));
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    Buffer.concat([
-      Buffer.from(`<< /Length ${content.length} /Filter /FlateDecode >>\nstream\n`),
-      content,
-      Buffer.from('\nendstream'),
-    ]),
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-  ];
+  return assemble([...onePage, flate(content), '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']);
+}
 
+/**
+ * One page whose text is `spaces` times "space, U+0001". The PDF library keeps both characters, and removing the
+ * control character afterwards leaves one unbroken run of spaces.
+ */
+export function makeSpacesPdf(spaces: number): Buffer {
+  const chunk = ' b'.repeat(50);
+  const content = `BT /F1 0.0005 Tf 10 800 Td (a) Tj ${`(${chunk}) Tj `.repeat(Math.ceil(spaces / 50))}(a) Tj ET`;
+  // The font's map turns the letter b into U+0001.
+  const map = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /X def /CMapType 2 def
+1 begincodespacerange <00> <FF> endcodespacerange
+3 beginbfchar <20> <0020> <61> <0061> <62> <0001> endbfchar endcmap end end`;
+  return assemble([
+    ...onePage,
+    flate(deflateSync(content)),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>',
+    Buffer.from(`<< /Length ${map.length} >>\nstream\n${map}\nendstream`),
+  ]);
+}
+
+/** The catalogue, the page tree and one page that draws object 4 with font object 5. */
+const onePage = [
+  '<< /Type /Catalog /Pages 2 0 R >>',
+  '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+];
+
+const flate = (content: Buffer) =>
+  Buffer.concat([
+    Buffer.from(`<< /Length ${content.length} /Filter /FlateDecode >>\nstream\n`),
+    content,
+    Buffer.from('\nendstream'),
+  ]);
+
+/** A PDF file from its numbered objects, the first being the catalogue. */
+function assemble(objects: (string | Buffer)[]): Buffer {
   const parts: Buffer[] = [Buffer.from('%PDF-1.7\n')];
   const offsets: number[] = [];
   const size = () => parts.reduce((total, part) => total + part.length, 0);
