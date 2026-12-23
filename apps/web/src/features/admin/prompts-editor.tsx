@@ -71,7 +71,7 @@ export function PromptsEditor() {
         {KINDS.map(([value, label]) => (
           <Button
             key={value}
-            variant={kind === value ? 'solid' : 'line'}
+            variant={kind === value ? 'default' : 'line'}
             aria-pressed={kind === value}
             onClick={() => load(value)}
           >

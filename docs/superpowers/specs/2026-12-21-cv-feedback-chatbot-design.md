@@ -620,7 +620,8 @@ Versions read from the npm registry on 2026-12-21 (`npm view`); exact versions a
 | openai (SDK, HTTP client only) | 7.80.0 (2026-12-19) | Node | Apache-2.0 | Mocked via stub adapter | API | `fetch` + own SSE parser |
 | zod | 4.6.7 (2026-12-12) | Both apps | MIT | Yes | Shared | Valibot |
 | Tailwind CSS | 4.3.5 (2026-12-09) | Next 16 | MIT | n/a | Build time | CSS Modules |
-| shadcn/ui (CLI) | 4.24.1 | Copies source into repo | MIT | Component tests | — | Components are ours already |
+| shadcn/ui | Registry `new-york-v4` (2026-12-23); files copied by hand, CLI not used | Copies source into repo | MIT | Component tests | — | Components are ours already |
+| radix-ui / cn / class-variance-authority | 1.9.1 / 0.5.2 / 0.7.1 (2026-12-23) | What the two copied components import | MIT / MIT / Apache-2.0 | Component tests | Browser | Native `<button>` and `<dialog>` |
 | react-markdown / remark-gfm | 10.1.0 (2025-03-07) / 4.0.1 (2025-02-10), stable, low release cadence | React 19 (**ASSUMPTION**: verify peer at scaffold) | MIT | Yes | Browser | `marked` + sanitiser |
 | helmet | 9.0.0 (2026-12-09) | Express under Nest | MIT | Yes | API | Manual headers |
 | argon2 | 0.45.3 (2026-12-12) | Native binding; Docker build needs it | MIT | Yes | API | `bcrypt` |

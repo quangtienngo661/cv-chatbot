@@ -73,12 +73,12 @@ export function Composer(props: {
             }}
           />
           {answering ? (
-            <Button className="icon" aria-label="Stop" onClick={props.onStop}>
+            <Button size="icon" aria-label="Stop" onClick={props.onStop}>
               <Icon name="stop" />
             </Button>
           ) : (
             <Button
-              className="icon"
+              size="icon"
               type="submit"
               aria-label="Send"
               disabled={locked || text.length > LIMITS.maxQuestionChars}

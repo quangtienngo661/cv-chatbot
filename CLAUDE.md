@@ -35,7 +35,8 @@ one in `apps/api/src/config/tuning.ts`.
 ## Stack
 
 pnpm 11.6 workspace, Node 24, TypeScript 6.0. API: NestJS 12 (ESM), zod 4, unpdf, the `openai` package as HTTP client
-only. Web: Next.js 16.5.3, React 19, Tailwind 4, react-markdown. Tests: Vitest 4.1, Testing Library, Playwright with
+only. Web: Next.js 16.5.3, React 19, Tailwind 4, shadcn/ui (Button and Dialog,
+copied into `apps/web/src/components/ui/`) on Radix, react-markdown. Tests: Vitest 4.1, Testing Library, Playwright with
 axe. Lint: oxlint (type aware) and Prettier. Database: Prisma 7.10 (pinned) on PostgreSQL 18, optional: provider
 settings, prompt versions and call records.
 
