@@ -52,6 +52,7 @@
 | 41 | Keyboard focus on the drop zone | On the "Choose file" button only | Owner (after review) |
 | 42 | Token estimate after the measurements | Keep `chars / 3` | Owner |
 | 43 | Figures the model made up | Tighten both prompts and measure again | Owner |
+| 44 | Figures the model still made up after decision 43 | Check them in code as well: one repair call, then a placeholder | Owner |
 
 ## 1. Optional items in scope
 
@@ -510,6 +511,24 @@ runs of one eval case, against decision 35.
 | Tighten both prompts and measure again (rec.) | No code; a model can still slip | ✅ |
 | Also reject such a review in code and repair it | Stronger for the review; more calls, honest numbers could be refused, chat still relies on the prompt | |
 | Keep the prompts and state the limit | Free; `eval:live` stays failing | |
+
+## 44. Figures the model still made up after decision 43 (2026-12-23)
+
+The owner tried the app with a real CV and asked for prompts that stop the model from making things up. 18 rounds against
+Groq (one partly on Cloudflare) made it rarer but not impossible: a round with a stricter prompt still gave "30+ students".
+
+| Option | Trade-off | |
+|---|---|---|
+| Prompts only | No extra calls; a made-up figure can still reach the user now and then | |
+| Prompts, plus a check in code for the review (rec.) | An extra call when the check finds something; covers figures only, not other claims, and not the chat | ✅ |
+
+Chosen while building it, within that decision:
+
+- The repair call also runs when a rewrite drops a figure of the original bullet.
+- If the repair fails or has an invented figure too, the review is shown with `[number]` in its place. Moving to the next
+  provider would cost up to two more calls for the same model.
+- Prompt changes that worked: `temperature` 0.2, a list of what the CV leaves open before each rewrite, a short reminder
+  after each chat question, and questions about gaps instead of sample lines.
 
 ## Revisions after the independent review (2026-12-21)
 

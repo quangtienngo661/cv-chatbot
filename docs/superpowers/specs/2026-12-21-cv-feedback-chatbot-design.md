@@ -285,6 +285,7 @@ those in `consentedProviders`, skips providers in cooldown or over their daily b
 | 400 caused by the JSON schema / JSON mode | Treat as `invalid_output` → repair call or next provider |
 | Any other 400 | Stop: our bug. `INTERNAL_ERROR`, logged |
 | Review JSON fails zod | One repair call that includes the zod error → if still invalid, next provider |
+| A rewritten bullet has a figure the CV does not, or drops one of the original | The same one repair call, naming the figures → if it fails or is still wrong, show the review with `[number]` over each invented figure (decision 44) |
 | Output contains the canary | Discard, outcome `injection_suspected` → next provider (review); abort stream with `INJECTION_SUSPECTED` (chat) |
 
 All providers exhausted → `ALL_PROVIDERS_FAILED`, `RATE_LIMITED` (every provider in 429 cooldown) or
@@ -317,6 +318,7 @@ would store the conversation at the provider. Each chat request is assembled **s
 [review JSON in <prior_review> envelope]     ~600 tokens    static
 [up to 4 last user/assistant pairs in <conversation>]       variable; fewer with a long CV; earlier assistant replies cut to ~1,200 chars
 [new question ≤1,000 chars]
+[fixed reminder of the length and of the CV as the only source]
 ```
 
 - The static prefix (including the canary and envelope ids, §7) lets the provider reuse it via prompt caching. Groq: "cached tokens do not count towards your rate
@@ -331,6 +333,7 @@ would store the conversation at the provider. Each chat request is assembled **s
   where the provider supports it (Cloudflare VERIFIED; Groq → S4).
 - Groq does not count the requested `max_completion_tokens` against TPM (S4, 2026-12-23): a request asking for 4,000
   took 663 to 792 of the minute's 8,000 tokens. It accepts `reasoning_effort: 'low'`.
+- Every call sends `temperature: 0.2`. With 1, two of two test reviews made up details of a job; with 0.2 fewer (decision 44).
 - Rolling summaries of old turns are out of scope (§15).
 
 ### 6.6 Review schema (`packages/shared`)
@@ -353,7 +356,9 @@ ReviewSchema = z.object({
 - Cloudflare's JSON mode does not list `gpt-oss-120b` (VERIFIED), so the Cloudflare review relies on the prompt plus
   zod validation and the repair call.
 - **No invented facts:** the review prompt tells the model to write a placeholder in square brackets, such as `[number]`,
-  wherever a rewritten bullet needs a fact the CV does not contain. The model's compliance is checked by `eval:live`.
+  wherever a rewritten bullet needs a fact the CV does not contain. The schema sent to the provider has one more field per
+  rewrite, `unknown`: the model lists what the CV leaves open before it writes. zod drops it. Code then checks the figures
+  of each rewrite against the CV (§6.3). Other made-up claims, and the chat, rely on the prompt.
 - The maximum lengths also protect `/chat`, where the browser sends the review back: without them it could carry arbitrary
   text past the token budget (§4.6). The prompt asks for shorter texts, so normal output has a margin.
 - **Language:** the review and all chat replies are in English, like the interface. CVs in other languages are accepted;
