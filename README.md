@@ -76,6 +76,53 @@ flowchart LR
 Design and decisions: [design](docs/superpowers/specs/2026-12-21-cv-feedback-chatbot-design.md),
 [decision record](docs/superpowers/decisions/2026-12-21-cv-feedback-chatbot-decisions.md).
 
+## Database
+
+```mermaid
+erDiagram
+  prompt_versions |o..o{ ai_calls : "used by"
+  provider_settings |o..o{ ai_calls : "same provider name"
+
+  prompt_versions {
+    uuid id PK
+    call_kind kind UK "review or chat; unique with version"
+    integer version UK
+    text body
+    boolean is_active "one active version per kind"
+    timestamptz created_at
+  }
+  provider_settings {
+    text provider PK "groq, cloudflare or gemini"
+    boolean enabled
+    integer priority UK "order in which services are tried"
+    text model
+    timestamptz updated_at
+  }
+  ai_calls {
+    bigint id PK
+    text request_id "shared by all attempts of one request"
+    call_kind kind
+    text provider
+    text model
+    uuid prompt_version_id "empty: the prompt in the code"
+    integer attempt
+    call_outcome outcome
+    integer http_status
+    integer latency_ms
+    integer ttft_ms "time to first token"
+    integer input_tokens
+    integer cached_tokens
+    integer output_tokens
+    timestamptz created_at
+  }
+```
+
+- The dashed lines are links by value only: the database has no foreign keys.
+- `ai_calls` has one row per attempt, so a retry or a fallback adds a row with the same `request_id`.
+- No table holds a CV, a question or an answer. The admin account is in the server's settings, not in the database.
+
+The schema is in `apps/api/prisma/schema.prisma`. `pnpm test` fails when a table, column or type here differs from it.
+
 ## Key decisions and their trade-offs
 
 | Decision | Why | What it costs |
