@@ -108,55 +108,6 @@
     white-space: nowrap;
   }
 
-  .btn {
-    font: inherit;
-    font-weight: 500;
-    min-height: 44px;
-    padding: 0 --spacing(4);
-    border-radius: var(--radius-control);
-    border: 1px solid transparent;
-    background: var(--color-green);
-    color: var(--color-on-green);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: --spacing(2);
-    cursor: pointer;
-    white-space: nowrap;
-    transition:
-      background 0.15s,
-      border-color 0.15s;
-  }
-  .btn:hover {
-    background: var(--color-green-hover);
-  }
-  .btn:active {
-    transform: translateY(1px);
-  }
-  .btn.line {
-    background: var(--color-surface);
-    color: var(--color-ink);
-    border-color: var(--color-line-strong);
-  }
-  .btn.line:hover {
-    background: var(--color-tint);
-  }
-  .btn.bare {
-    background: transparent;
-    color: inherit;
-    padding: 0 --spacing(3);
-  }
-  .btn.bare:hover {
-    background: var(--color-green-hover);
-  }
-  /* After the variants, or their colours would win. */
-  .btn:disabled,
-  .btn[aria-disabled='true'] {
-    background: var(--color-tint);
-    color: var(--color-muted);
-    cursor: not-allowed;
-    transform: none;
-  }
   .link {
     font: inherit;
     font-size: var(--text-sm);
@@ -303,22 +254,9 @@
     justify-items: start;
   }
 
-  .dialog {
-    margin: auto;
-    max-width: min(520px, calc(100vw - 32px));
-    border: 0;
-    border-radius: 16px;
-    padding: --spacing(6);
-    color: inherit;
-    background: var(--color-surface);
-    box-shadow: 0 12px 48px oklch(0.25 0.03 165 / 0.28);
-  }
   .dialog .notice {
     border: 0;
     padding: 0 0 --spacing(4);
-  }
-  .dialog::backdrop {
-    background: oklch(0.25 0.03 165 / 0.4);
   }
 
   /* Conversation */
@@ -533,13 +471,12 @@
     margin-bottom: --spacing(3);
   }
 
-  .btn.jump {
+  .jump {
     position: absolute;
     left: 50%;
     bottom: --spacing(3);
     translate: -50% 0;
     box-shadow: 0 4px 14px oklch(0.25 0.03 165 / 0.22);
-    border-radius: 22px;
   }
   .composer {
     flex: none;
@@ -573,12 +510,6 @@
   }
   textarea:disabled {
     background: var(--color-ground);
-  }
-  .field .btn.icon {
-    width: 48px;
-    min-height: 48px;
-    padding: 0;
-    flex: none;
   }
   .count {
     font-size: var(--text-sm);
@@ -649,13 +580,6 @@
       font-size: 2.5rem;
     }
   }
-  @media (width <= 420px) {
-    .btn.bare {
-      padding: 0 --spacing(2);
-      font-size: var(--text-sm);
-    }
-  }
-
   /* Admin pages: plain forms and tables on the same tokens */
   .nav {
     min-height: 44px;
@@ -693,7 +617,7 @@
     width: 100%;
   }
   .admin > .order,
-  .admin > .btn {
+  .admin > button {
     width: auto;
   }
   .admin form {

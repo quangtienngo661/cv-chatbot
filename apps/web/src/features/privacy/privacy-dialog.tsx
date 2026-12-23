@@ -15,13 +15,8 @@ export function PrivacyDialog(props: {
 }) {
   return (
     <Dialog open={props.open} onClose={props.onClose} label="What happens to your CV">
-      {/* A closed dialog is hidden, not absent: its content would still be on the page twice. */}
-      {props.open && (
-        <>
-          <PrivacyNotice providers={props.providers} />
-          <Button onClick={props.onAction}>{props.action}</Button>
-        </>
-      )}
+      <PrivacyNotice providers={props.providers} />
+      <Button onClick={props.onAction}>{props.action}</Button>
     </Dialog>
   );
 }
