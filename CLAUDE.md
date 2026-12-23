@@ -14,8 +14,8 @@ streamed chat. An admin page for AI providers, prompts and call statistics is pl
 Vietnam time**. The owner must be able to explain every line: where a library would hide the core logic (retry,
 fallback, injection defence), write the code ourselves.
 
-**Phase (as of 2026-12-22):** P0, P1 and P2 (database, live eval, admin pages, export, backup script) are built against
-the stub provider. No real provider has been called and nothing is deployed.
+**Phase (as of 2026-12-23):** P0, P1 and P2 are built. Groq and Cloudflare have been tried with real keys (spec §17,
+S2 to S5); nothing is deployed.
 The plan's checkboxes show what is done.
 
 ## Read first
@@ -56,7 +56,8 @@ settings, prompt versions and call records.
 | `deploy/` | Images, the production and test Compose stacks, Caddyfile, `deploy/fallbacks.md` |
 | `e2e/` | Browser journey against the containers |
 | `apps/api/eval/` | Injection eval against real services: fixtures, checks, runner |
-| `scripts/` | `scripts/dev.mjs`, `scripts/eval.mjs`, `scripts/docs-check.mjs` and `scripts/db-backup.sh` |
+| `apps/api/smoke/` | Provider smoke tests (spec §17) with two fictional CVs; prints measurements, never content |
+| `scripts/` | `scripts/dev.mjs`, `scripts/live.mjs` (behind `eval.mjs` and `smoke.mjs`), `scripts/docs-check.mjs` and `scripts/db-backup.sh` |
 
 ## Commands
 
@@ -68,13 +69,14 @@ pnpm typecheck
 pnpm build
 pnpm test:db          # needs Docker: migrations, seed and queries on a real Postgres
 pnpm eval:live        # calls the real AI services: needs keys and spends free quota
+pnpm smoke:providers  # the same, for timings, token counts and limits; name a part to run it alone
 pnpm test:e2e:smoke   # needs Docker; first run: pnpm --filter @cvf/e2e exec playwright install chromium
 pnpm format
 ```
 
 One test file: `pnpm build:shared`, then `pnpm --filter @cvf/api exec vitest run src/ai/gateway/policy.spec.ts`.
 
-CI (`.github/workflows/ci.yml`) runs the jobs `checks`, `db` and `e2e`. The branch ruleset requires `checks` by that name.
+CI (`.github/workflows/ci.yml`) runs the jobs `checks`, `db` and `e2e`. The branch ruleset requires all three by those names.
 
 ## Rules that are easy to break
 
@@ -86,7 +88,7 @@ CI (`.github/workflows/ci.yml`) runs the jobs `checks`, `db` and `e2e`. The bran
 - In `apps/web/src/proxy.ts`, set the path of the API URL; never resolve a request path against it, or `//host` would
   receive the secret.
 - Model output is rendered only through `apps/web/src/components/ui/markdown.tsx` (no HTML, no images).
-- Don't read, create or print real env files; a hook blocks shell commands that name them. Only `scripts/dev.mjs` and `scripts/eval.mjs` load
+- Don't read, create or print real env files; a hook blocks shell commands that name them. Only `scripts/dev.mjs` and `scripts/live.mjs` load
   one. `.env.example` is the only env file in git, and `pnpm test` checks it against the README table and `tuning.ts`.
 - Scan the outgoing diff for keys and tokens before every push.
 

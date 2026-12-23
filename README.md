@@ -50,6 +50,7 @@ Then open http://localhost:3000. To use real AI services, copy `.env.example` to
 | `pnpm test:e2e:smoke` | The short part of it: upload, review, chat, stop and close | the same |
 | `pnpm test:db` | Migrations, seed and queries on a real Postgres | Docker |
 | `pnpm eval:live` | Sends CVs with injected instructions to the real AI services and checks the reviews | A provider key |
+| `pnpm smoke:providers` | Measures timings, token counts and limits of Groq and Cloudflare | Both keys |
 | `pnpm admin:hash` | Asks for the admin password and prints its line for the env file | Nothing |
 | `pnpm format` | Formats the code | Nothing |
 
@@ -203,5 +204,14 @@ docker compose exec -T postgres sh -c 'pg_restore --clean --if-exists -U "$POSTG
 
 ## Next steps
 
-Check the real AI services and the deployed path (spec §17). Later ideas and what each would change are in §15 of
+Deploy, and check the deployed path (spec §17, S1 and S6).
+
+Known limits of the AI services, measured on 2026-12-23:
+
+- Groq's free plan allows 8,000 tokens a minute, and its prompt cache did not reliably apply to the second chat turn, so a
+  quick conversation moves to Cloudflare sooner.
+- A detailed question gets a reply of about 400 words, above the 200 the chat prompt asks for.
+- The prompts forbid made-up figures; a model can still produce one, so read a rewritten bullet before using it.
+
+Later ideas and what each would change are in §15 of
 the design.
