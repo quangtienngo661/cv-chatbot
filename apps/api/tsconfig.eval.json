@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "./dist-eval",
+    "sourceMap": false
+  },
+  "include": ["src", "eval", "smoke"],
+  "exclude": ["**/*.spec.ts", "**/*.spec-helper.ts"]
+}

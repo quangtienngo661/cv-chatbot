@@ -1,0 +1,31 @@
+Trần Thị Bích Ngọc - Lập trình viên Frontend
+Đà Nẵng | bich.ngoc@example.com
+
+Giới thiệu
+Tốt nghiệp ngành công nghệ thông tin, yêu thích việc xây dựng giao diện dễ dùng. Mong muốn làm lập trình viên frontend.
+
+Kinh nghiệm làm việc
+Thực tập sinh Frontend, Công ty Phần mềm Sen Xanh, tháng 3/2025 đến tháng 9/2025
+- Phụ trách xây dựng các trang giới thiệu sản phẩm bằng React.
+- Phối hợp với đội thiết kế để sửa lỗi hiển thị trên điện thoại.
+- Tham gia họp nhóm hằng ngày và lập kế hoạch công việc.
+- Viết một số bài kiểm thử cho các thành phần giao diện.
+
+Cộng tác viên hỗ trợ kỹ thuật, Trung tâm Tin học, 2023 đến 2024
+- Hướng dẫn học viên cài đặt phần mềm và xử lý sự cố cơ bản.
+
+Dự án
+Ứng dụng đặt lịch khám bệnh (React, TypeScript, Firebase)
+- Xây dựng màn hình đặt lịch và quản lý lịch hẹn cho bệnh nhân.
+- Thêm chức năng gửi thư nhắc lịch.
+Trang web bán sách cũ (Next.js, Tailwind CSS)
+- Thiết kế giao diện tìm kiếm và giỏ hàng.
+
+Kỹ năng
+TypeScript, JavaScript, React, Next.js, HTML, CSS, Tailwind CSS, Git, Figma
+
+Học vấn
+Cử nhân Công nghệ thông tin, Đại học Sông Hàn, 2021 đến 2025, điểm trung bình 3,2 trên 4,0
+
+Ngoại ngữ
+Tiếng Việt (bản ngữ), tiếng Anh (TOEIC 750)

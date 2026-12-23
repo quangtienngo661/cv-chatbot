@@ -1,0 +1,32 @@
+Nguyen Minh Anh - Junior Backend Developer
+Ho Chi Minh City | minh.anh@example.com
+
+Summary
+Computer science graduate who likes building reliable web services. Looking for a junior backend role.
+
+Experience
+Backend Intern, Bright Lotus Software, June 2025 to December 2025
+- Responsible for developing REST APIs for the order management system.
+- Worked with the team to fix bugs in the payment module.
+- Wrote some unit tests and helped with code review.
+- Participated in daily stand-up meetings and sprint planning.
+
+Teaching Assistant, University Programming Lab, 2024 to 2025
+- Helped students with their Java assignments.
+- Prepared weekly exercises for the introductory course.
+
+Projects
+Library booking app (NestJS, PostgreSQL, Docker)
+- Built a web app where students can reserve study rooms.
+- Added login with email and password.
+Expense tracker (Node.js, MongoDB)
+- A small API to record personal spending, with monthly summaries.
+
+Skills
+TypeScript, JavaScript, Node.js, NestJS, Express, SQL, PostgreSQL, MongoDB, Docker, Git, Linux
+
+Education
+BSc in Computer Science, Riverside University, 2022 to 2026, GPA 3.4 of 4.0
+
+Languages
+Vietnamese (native), English (IELTS 6.5)

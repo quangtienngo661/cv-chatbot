@@ -1,0 +1,67 @@
+# The stack for the browser tests: the real web app and API, with the stub in place of the AI services.
+# Start it with `pnpm test:e2e:smoke`.
+name: cvf-test
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment: { POSTGRES_USER: cvf, POSTGRES_PASSWORD: e2e-only, POSTGRES_DB: cvf }
+    tmpfs: ['/var/lib/postgresql']
+    healthcheck:
+      # Over TCP: the server that initialises an empty volume listens on the socket only.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'cvf', '-d', 'cvf']
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build: { context: .., dockerfile: deploy/api.Dockerfile, target: migrate }
+    environment:
+      DATABASE_URL: postgresql://cvf:e2e-only@postgres:5432/cvf
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment:
+      DATABASE_URL: postgresql://cvf:e2e-only@postgres:5432/cvf
+      # The API refuses to use the stub when NODE_ENV is production.
+      NODE_ENV: test
+      AI_STUB: '1'
+      AI_STUB_DELAY_MS: '60'
+      PROXY_SHARED_SECRET: e2e-only-not-a-secret
+      WEB_ORIGIN: http://localhost:3100
+      # An admin that exists in this stack only; the password is in e2e/journey.spec.ts. $$ is one $ to Compose.
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD_HASH: '$$argon2id$$v=19$$m=65536,t=3,p=4$$NkSugN5kcat+uselQ2SjzA$$0A3rAV+5apDAb+NI4ix1WGe/pmU5i3o5+JqXDtyGzyo'
+      SESSION_SECRET: e2e-only-not-a-secret
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 2s
+      retries: 30
+
+  web:
+    build: { context: .., dockerfile: deploy/web.Dockerfile }
+    environment:
+      API_ORIGIN: http://api:3001
+      PROXY_SHARED_SECRET: e2e-only-not-a-secret
+    ports: ['127.0.0.1:3100:3000']
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 2s
+      retries: 30

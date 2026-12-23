@@ -1,0 +1,4 @@
+# Caddy gets and renews the certificate for this hostname by itself.
+{$API_HOSTNAME} {
+	reverse_proxy api:3001
+}

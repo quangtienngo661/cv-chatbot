@@ -1,0 +1,18 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+
+# Packages allowed to run install scripts. Everything else is refused.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+  # Prisma downloads its query engine and schema engine here; `tsx` runs on esbuild's binary.
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  cpu-features: false
+  ssh2: false
+  protobufjs: false
+  # Its script only looks for the prebuilt binary that the package ships, and loading it does that too.
+  argon2: false

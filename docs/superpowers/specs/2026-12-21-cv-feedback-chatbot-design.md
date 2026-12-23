@@ -109,7 +109,7 @@ One copy of every contract: request/response schemas, limits and error codes liv
 | `chat` | `POST /chat`: validate body, build context window, stream SSE | `ai`, `prompts` |
 | `ai` | Gateway: provider chain, retry, timeouts, cooldown, daily budget, fallback, telemetry events. One adapter per provider behind one interface | `provider-settings`, `telemetry` |
 | `prompts` | Assemble prompts (canary, data envelopes), validate admin edits, versions | `db` |
-| `provider-settings` | Enabled providers, order, model (DB, cached ~10 s, **code defaults when the DB is unavailable**), model allowlist (code) | `db` |
+| `provider-settings` | Enabled providers, order, model (DB, cached ~10 s; **while the DB is unavailable, the values last read**, or code defaults if nothing has been read), model allowlist (code) | `db` |
 | `telemetry` | Write `ai_calls` through a `TelemetrySink`; falls back to the logger when the DB is unavailable; failures never surface to users | `db` |
 | `admin` | Login, signed session cookie, `/admin/*` endpoints, stats queries | `prompts`, `provider-settings`, `telemetry` |
 | `db` | Prisma client (ESM, `@prisma/adapter-pg`), migrations, seed | Postgres |
@@ -221,6 +221,9 @@ An admin enabling Gemini therefore never sends an existing user's CV to Google w
 - **Token estimate:** `ceil(chars / 3)`, deliberately conservative so Vietnamese and other non-ASCII CVs are not
   undercounted (≈ 9,000 characters at the limit). S3/S4 measure real token counts on an English and a Vietnamese CV
   and tune the divisor; a real tokenizer is the upgrade if the estimate proves too rough.
+  Measured 2026-12-23 (S4): the CV text alone costs fewer tokens than estimated (English 343 for an estimate of 395,
+  Vietnamese 438 for 392, both including about 70 tokens of Groq's own framing). A whole review on Groq costs more than
+  estimated (924 for 904, 1,019 for 900), because Groq adds the schema and the framing. The divisor stays 3 (decision 42).
 - Over-long CVs are **rejected, not truncated**: a review must never be based on a silently cut CV.
 - The same limits are re-checked on `/review` and `/chat` (§4.6).
 - UI copy is English; the exact wording is finalised during implementation.
@@ -231,7 +234,7 @@ An admin enabling Gemini therefore never sends an existing user's CV to Google w
 
 | Order | Provider | Model (default) | Data policy (official docs, read 2026-12-21) | Free tier |
 |---|---|---|---|---|
-| 1 | Groq | `openai/gpt-oss-120b` | No retention by default; reliability/abuse logs up to 30 days unless **Zero Data Retention** is on. The page says nothing about training. **ZDR must be enabled** (deploy checklist, §13.5) | The docs' rate-limit table is labelled "base limits for the Developer plan" (10 RPM, 100 RPD, 8K TPM, 200K TPD per model). Free-plan numbers must be read from the console limits page → S5 |
+| 1 | Groq | `openai/gpt-oss-120b` | No retention by default; reliability/abuse logs up to 30 days unless **Zero Data Retention** is on. The page says nothing about training. **ZDR must be enabled** (deploy checklist, §13.5) | The docs' rate-limit table is labelled "base limits for the Developer plan" (10 RPM, 100 RPD, 8K TPM, 200K TPD per model). Response headers on the free plan, 2026-12-23: 100 requests a day, 8,000 tokens a minute (our default of 90 a day is 90 %). The daily token cap is only in the console |
 | 2 | Cloudflare Workers AI | `@cf/openai/gpt-oss-120b` | "does not use Customer Content … to train AI models"; no retention after processing | 10,000 neurons/day, reset 00:00 UTC (≈66 reviews at 3K in + 800 out, before reasoning tokens); 300 RPM |
 | 3 | Gemini (disabled by default) | Flash model, ID chosen from docs when the adapter is built | Free tier: inputs/outputs used to improve products, human reviewers may read them | Not published as fixed numbers |
 
@@ -255,7 +258,11 @@ All real adapters use the `openai` SDK purely as an HTTP client (`maxRetries: 0`
   `stream: true`; `gpt-oss-120b` supports `reasoning_effort` (VERIFIED, Cloudflare model page). `/responses` is
   non-streaming and not used.
 - Gemini: `https://generativelanguage.googleapis.com/v1beta/openai/`, streaming supported (VERIFIED).
-- Error shapes (especially Cloudflare's daily-quota error) are **ASSUMPTION** → S2.
+- Error shapes (S2, 2026-12-23): a bad key is 401 on both (Cloudflare code 10000). An unknown model is 404 on Groq and
+  **400 with code 5007** on Cloudflare, which is mapped to "cannot serve" like a 404. The daily-quota error could not be
+  triggered cheaply; its mapping (429, code 3036) follows Cloudflare's docs (**ASSUMPTION**).
+- Cloudflare latency (S2, 2026-12-23): reviews took 4.4 to 9.1 s over 3 calls, all valid, with 540 to 654 output tokens,
+  so `max_tokens` is honoured and the 20 s attempt timeout stays. Chat replied first after 0.5 to 0.7 s.
 - The `stub` adapter returns scripted responses for tests and local development. It loads only with `AI_STUB=1`, and the
   API refuses to start when `AI_STUB=1` and `NODE_ENV=production`. The E2E container therefore runs the production
   build with `NODE_ENV=test`.
@@ -278,6 +285,7 @@ those in `consentedProviders`, skips providers in cooldown or over their daily b
 | 400 caused by the JSON schema / JSON mode | Treat as `invalid_output` → repair call or next provider |
 | Any other 400 | Stop: our bug. `INTERNAL_ERROR`, logged |
 | Review JSON fails zod | One repair call that includes the zod error → if still invalid, next provider |
+| A rewritten bullet has a figure the CV does not, or drops one of the original | The same one repair call, naming the figures → if it fails or is still wrong, show the review with `[number]` over each invented figure (decision 44) |
 | Output contains the canary | Discard, outcome `injection_suspected` → next provider (review); abort stream with `INJECTION_SUSPECTED` (chat) |
 
 All providers exhausted → `ALL_PROVIDERS_FAILED`, `RATE_LIMITED` (every provider in 429 cooldown) or
@@ -310,29 +318,35 @@ would store the conversation at the provider. Each chat request is assembled **s
 [review JSON in <prior_review> envelope]     ~600 tokens    static
 [up to 4 last user/assistant pairs in <conversation>]       variable; fewer with a long CV; earlier assistant replies cut to ~1,200 chars
 [new question ≤1,000 chars]
+[fixed reminder of the length and of the CV as the only source]
 ```
 
 - The static prefix (including the canary and envelope ids, §7) lets the provider reuse it via prompt caching. Groq: "cached tokens do not count towards your rate
-  limits" (VERIFIED). Whether `gpt-oss-120b` on Groq caches this prefix is **ASSUMPTION** → S3 (inspect
-  `cached_tokens` on turn 2).
+  limits" (VERIFIED). On Groq (S3, 2026-12-23)
+  `cached_tokens` was empty on turn 2 of both an English and a Vietnamese CV, and 256 or 512 on two other calls: caching
+  cannot be counted on. A long chat then reaches the per-minute limit sooner and moves to Cloudflare.
 - Before sending, the API estimates input tokens (§5 estimator) and makes the prompt fit the provider's `MAX_INPUT_TOKENS`
   (default 5,000): it shortens earlier replies, then drops the oldest pairs. When a long CV leaves no room for history, the
   review is sent in a short form. A provider the prompt can't fit is skipped.
 - Unfinished replies (stopped, interrupted, cut short) are part of the history and marked as such, so "continue" works.
 - Every call sets the provider's `MAX_OUTPUT_TOKENS` (default 1,500, tuned in S4) and `reasoning_effort: "low"`
   where the provider supports it (Cloudflare VERIFIED; Groq → S4).
-- Whether Groq counts the requested `max_completion_tokens` against TPM is **ASSUMPTION** → S4.
+- Groq does not count the requested `max_completion_tokens` against TPM (S4, 2026-12-23): a request asking for 4,000
+  took 663 to 792 of the minute's 8,000 tokens. It accepts `reasoning_effort: 'low'`.
+- Every call sends `temperature: 0.2`. With 1, two of two test reviews made up details of a job; with 0.2 fewer (decision 44).
 - Rolling summaries of old turns are out of scope (§15).
 
 ### 6.6 Review schema (`packages/shared`)
 
 ```ts
+const text = (max) => z.string().max(max).regex(/\S/);   // at least one character that is not a space
+
 ReviewSchema = z.object({
-  verdict: z.string().min(1).max(400),
-  strengths: z.array(z.object({ title: z.string().max(120), detail: z.string().max(600) })).length(3),
-  fixes: z.array(z.object({ title: z.string().max(120), detail: z.string().max(600) })).length(3),
-  rewrites: z.array(z.object({ original: z.string().max(600), improved: z.string().max(600), why: z.string().max(600) })).min(2).max(3),
-  suggestedQuestions: z.array(z.string().max(120)).length(3),
+  verdict: text(400),
+  strengths: z.array(z.object({ title: text(120), detail: text(600) })).length(3),
+  fixes: z.array(z.object({ title: text(120), detail: text(600) })).length(3),
+  rewrites: z.array(z.object({ original: text(600), improved: text(600), why: text(600) })).min(2).max(3),
+  suggestedQuestions: z.array(text(120)).length(3),
 }).strict()
 ```
 
@@ -342,7 +356,9 @@ ReviewSchema = z.object({
 - Cloudflare's JSON mode does not list `gpt-oss-120b` (VERIFIED), so the Cloudflare review relies on the prompt plus
   zod validation and the repair call.
 - **No invented facts:** the review prompt tells the model to write a placeholder in square brackets, such as `[number]`,
-  wherever a rewritten bullet needs a fact the CV does not contain. The model's compliance is checked by `eval:live`.
+  wherever a rewritten bullet needs a fact the CV does not contain. The schema sent to the provider has one more field per
+  rewrite, `unknown`: the model lists what the CV leaves open before it writes. zod drops it. Code then checks the figures
+  of each rewrite against the CV (§6.3). Other made-up claims, and the chat, rely on the prompt.
 - The maximum lengths also protect `/chat`, where the browser sends the review back: without them it could carry arbitrary
   text past the token budget (§4.6). The prompt asks for shorter texts, so normal output has a margin.
 - **Language:** the review and all chat replies are in English, like the interface. CVs in other languages are accepted;
@@ -444,9 +460,12 @@ Reloading the page also clears the CV; `beforeunload` warns first.
 
 - **Prisma 7 specifics** (VERIFIED in the upgrade guide): ESM client with `provider = "prisma-client"` and an `output`
   path, `@prisma/adapter-pg` driver adapter, `prisma.config.ts`; `.env` is not loaded automatically.
-- **Empty tables** count as "no data": settings and prompts then use the code defaults, as when the DB is unavailable.
+- **Empty tables** count as "no data": settings and prompts then use the code defaults.
+- **DB unavailable** (decision 40): the settings and prompts last read stay in use, so a provider the admin turned off
+  stays off. The API reads both at start-up and again after an admin change. The code defaults are used only while
+  nothing has been read since the start.
 - **Seed** (run by the deploy after the migrations; Prisma 7 does not seed by itself): Groq (1, enabled), Cloudflare (2, enabled), Gemini (3, disabled); review and chat prompt v1 from files in
-  `apps/api/src/prompts/seed/`. The same values are the code defaults used when the DB is unavailable.
+  `apps/api/src/prompts/seed/`. The same values are the code defaults.
 - **Migrations:** Prisma Migrate, files committed and read before commit.
 - **Backup:** `scripts/db-backup.sh` runs `pg_dump` on EC2 over SSH and copies the dump to the operator's machine.
   Restore is tested once into a fresh container; steps in the README. No CVs in the data; the system is torn down
@@ -481,7 +500,7 @@ Reloading the page also clears the CV; `beforeunload` warns first.
 
 `POST /admin/login`, `POST /admin/logout`, `GET /admin/stats`, `GET /admin/calls?limit=50`,
 `GET /admin/providers`, `PUT /admin/providers`, `GET /admin/prompts/:kind`, `POST /admin/prompts/:kind`,
-`POST /admin/prompts/:kind/:version/activate`. Public: `GET /config/public`, `GET /health` (no secret required).
+`POST /admin/prompts/:kind/:version/activate`. Public, without sign-in: `GET /config/public` (the shared secret is required, §3) and `GET /health` (no secret).
 
 `GET /health` answers 200 whenever the API runs, with `{ "status": "ok", "db": "ok" | "disabled" | "down" }`. `disabled`
 means `DATABASE_URL` is not set.
@@ -509,7 +528,7 @@ Stats use one SQL query with `GROUP BY provider` and `percentile_cont` via Prism
   (`overflow-y: auto`, `overflow-x: hidden`, long words wrap) · composer pinned at the bottom, with the privacy link under it. Viewport meta
   `interactive-widget=resizes-content` so the composer stays above the on-screen keyboard (checked once on a real
   phone; Playwright cannot show it). Content max width ~768 px, centred; works from 360 px up.
-- Upload: drop zone (keyboard focusable, Enter/Space opens picker) + "Choose file" button; shows file name and size;
+- Upload: drop zone + "Choose file" button, which takes the keyboard focus (the zone itself does not: decision 41); shows file name and size;
   progress bar for upload, then "Reading your CV…"; errors inline under the drop zone; the retention notice is
   visible before upload.
 - Review: typing indicator and Cancel while waiting; cards for Verdict, Strengths (3), Fixes (3), Rewritten bullets
@@ -531,7 +550,7 @@ packages** (NestJS 12's ESM template ships Vitest, VERIFIED in `@nestjs/schemati
 
 | Command | Scope | Needs |
 |---|---|---|
-| `pnpm test` | **API unit:** prompt assembly (envelopes, byte-identical system message with/without injection, tag neutralisation, canary substitution), prompt save validation, gateway (one test per row of §6.3, stub adapters, fake timers), cooldowns incl. until-UTC-midnight, daily budget, consent filtering, context window and token trimming, CV validation per §5 row incl. page cap, idempotency (two concurrent same-key requests → one provider call; different body → 409; abort only when all waiters leave), DTO limits on `/review` and `/chat`, throttler IP trust rule, SSE `no-transform` header, cookie signing/expiry, Origin check, DB-unavailable fallback to code defaults. **API flow (supertest, stub provider, in-memory repositories):** parse → review → chat SSE; injection CV + hijacked stub output → discarded and surfaced; canary split across chunks → `INJECTION_SUSPECTED`; Groq stub 503 → result from Cloudflare stub; schema-400 → next provider; no CV text in telemetry rows or captured logs. **Web component (Testing Library, queries by role and text):** Enter/Shift+Enter, Stop, Cancel, Retry keeps history, Start over and Close chat clear state, copy button, chips send question, markdown renders without HTML or images, upload error messages, notice lists enabled providers | Nothing |
+| `pnpm test` | **API unit:** prompt assembly (envelopes, byte-identical system message with/without injection, tag neutralisation, canary substitution), prompt save validation, gateway (one test per row of §6.3, stub adapters, fake timers), cooldowns incl. until-UTC-midnight, daily budget, consent filtering, context window and token trimming, CV validation per §5 row incl. page cap, idempotency (two concurrent same-key requests → one provider call; different body → 409; abort only when all waiters leave), DTO limits on `/review` and `/chat`, throttler IP trust rule, SSE `no-transform` header, cookie signing/expiry, Origin check, DB-unavailable fallback to the values last read, then code defaults. **API flow (supertest, stub provider, in-memory repositories):** parse → review → chat SSE; injection CV + hijacked stub output → discarded and surfaced; canary split across chunks → `INJECTION_SUSPECTED`; Groq stub 503 → result from Cloudflare stub; schema-400 → next provider; no CV text in telemetry rows or captured logs. **Web component (Testing Library, queries by role and text):** Enter/Shift+Enter, Stop, Cancel, Retry keeps history, Start over and Close chat clear state, copy button, chips send question, markdown renders without HTML or images, upload error messages, notice lists enabled providers | Nothing |
 | `pnpm test:db` | Prisma repositories on real Postgres (Testcontainers): one-active-prompt index exists after all migrations, activation transaction, priority swap, stats query p50/p95 on fixture rows | Docker |
 | `pnpm test:e2e:smoke` (P0) | Playwright at 360 px and 1280 px: page has no horizontal scroll, axe scan (contrast ≥ 4.5:1, focus), upload → review with stub API | Docker |
 | `pnpm test:e2e` (P2) | Full journey: upload → review → chat → Stop → export, both widths | Docker |
@@ -615,7 +634,8 @@ Versions read from the npm registry on 2026-12-21 (`npm view`); exact versions a
 | openai (SDK, HTTP client only) | 7.80.0 (2026-12-19) | Node | Apache-2.0 | Mocked via stub adapter | API | `fetch` + own SSE parser |
 | zod | 4.6.7 (2026-12-12) | Both apps | MIT | Yes | Shared | Valibot |
 | Tailwind CSS | 4.3.5 (2026-12-09) | Next 16 | MIT | n/a | Build time | CSS Modules |
-| shadcn/ui (CLI) | 4.24.1 | Copies source into repo | MIT | Component tests | — | Components are ours already |
+| shadcn/ui | Registry `new-york-v4` (2026-12-23); files copied by hand, CLI not used | Copies source into repo | MIT | Component tests | — | Components are ours already |
+| radix-ui / cn / class-variance-authority | 1.9.1 / 0.5.2 / 0.7.1 (2026-12-23) | What the two copied components import | MIT / MIT / Apache-2.0 | Component tests | Browser | Native `<button>` and `<dialog>` |
 | react-markdown / remark-gfm | 10.1.0 (2025-03-07) / 4.0.1 (2025-02-10), stable, low release cadence | React 19 (**ASSUMPTION**: verify peer at scaffold) | MIT | Yes | Browser | `marked` + sanitiser |
 | helmet | 9.0.0 (2026-12-09) | Express under Nest | MIT | Yes | API | Manual headers |
 | argon2 | 0.45.3 (2026-12-12) | Native binding; Docker build needs it | MIT | Yes | API | `bcrypt` |

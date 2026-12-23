@@ -1,0 +1,73 @@
+# The production stack on EC2. deploy.yml copies this file and the Caddyfile there and starts it.
+# Settings come from the env file next to this file; see the variable table in README.md.
+name: cvf
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      API_HOSTNAME: ${API_HOSTNAME:?set API_HOSTNAME in the env file}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+
+  api:
+    image: ghcr.io/quangtienngo661/cv-chatbot-api:${API_TAG:-latest}
+    restart: unless-stopped
+    # Optional so that `docker compose config` works without it. The API itself refuses to start without its settings.
+    env_file: [{ path: .env, required: false }]
+    environment:
+      NODE_ENV: production
+      PORT: '3001'
+    # Reachable from the server itself (health check, SSH tunnel), never from outside.
+    ports: ['127.0.0.1:3001:3001']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      retries: 6
+    logging: *logging
+
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    # Small settings, to share a free-tier server with the API. No published port: only this stack reaches it.
+    command: ['postgres', '-c', 'shared_buffers=64MB', '-c', 'max_connections=20']
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in the env file}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the env file}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in the env file}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the server that initialises an empty volume listens on the socket only.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      retries: 20
+    logging: *logging
+
+  # Applies the migrations and seeds the database, then exits. deploy.yml runs it before starting the API.
+  migrate:
+    image: ghcr.io/quangtienngo661/cv-chatbot-api:migrate-${API_TAG:-latest}
+    profiles: [migrate]
+    env_file: [{ path: .env, required: false }]
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
