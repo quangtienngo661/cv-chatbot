@@ -257,8 +257,9 @@ Known limits of the AI services, measured on 2026-12-23:
 
 - Groq's free plan allows 8,000 tokens a minute, and its prompt cache did not reliably apply to the second chat turn, so a
   quick conversation moves to Cloudflare sooner.
-- A detailed question gets a reply of about 400 words, above the 200 the chat prompt asks for.
-- The prompts forbid made-up figures; a model can still produce one, so read a rewritten bullet before using it.
+- Chat replies run to about 200 to 270 words; the prompt asks for 200.
+- Code checks the figures of a rewritten bullet against the CV and shows `[number]` for one that is made up. Other made-up
+  claims, and the chat, rely on the prompts alone, so read a text before using it.
 
 Later ideas and what each would change are in §15 of
 the design.
