@@ -166,8 +166,8 @@ Checklist for the first deployment:
 - [ ] Server: the env file at `~/cv-chatbot/.env`.
 - [ ] GitHub secrets `EC2_HOST`, `EC2_SSH_KEY` and `EC2_KNOWN_HOSTS` (the output of `ssh-keyscan <server>`); variable
       `DEPLOY_ENABLED=true`; `main` as the default branch.
-- [ ] Vercel: root directory `apps/web`, production branch `main`, preview deployments off, variables `API_ORIGIN` and
-      `PROXY_SHARED_SECRET`.
+- [ ] Vercel: root directory `apps/web` (its `vercel.json` sets the build command), production branch `main`, preview
+      deployments off, variables `API_ORIGIN` and `PROXY_SHARED_SECRET`.
 - [ ] Before a demo: check the remaining quota of each provider.
 
 ## Back up and restore

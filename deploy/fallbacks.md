@@ -6,11 +6,13 @@ Ready to apply if a check in spec §17 fails. Neither has been run yet.
 
 Use Vercel's own routing instead of `proxy.ts` for `/api/*`.
 
-1. Create `apps/web/vercel.json`, and set `API_ORIGIN` and `PROXY_SHARED_SECRET` in the Vercel project:
+1. Add `routes` to `apps/web/vercel.json`, keeping its `buildCommand`, and set `API_ORIGIN` and `PROXY_SHARED_SECRET` in
+   the Vercel project:
 
    ```json
    {
      "$schema": "https://openapi.vercel.sh/vercel.json",
+     "buildCommand": "pnpm --filter \"@cvf/web...\" build",
      "routes": [
        {
          "src": "/api/(.*)",
