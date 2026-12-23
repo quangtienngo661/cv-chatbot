@@ -18,6 +18,8 @@ export const REVIEW_PROVIDER_SCHEMA = object({
   verdict: text,
   strengths: list(object({ title: text, detail: text })),
   fixes: list(object({ title: text, detail: text })),
-  rewrites: list(object({ original: text, improved: text, why: text })),
+  // `unknown` makes the model name what the CV leaves open before it writes, so that it uses a placeholder and does not
+  // make the detail up. ReviewSchema drops it.
+  rewrites: list(object({ original: text, unknown: list(text), improved: text, why: text })),
   suggestedQuestions: list(text),
 });

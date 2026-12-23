@@ -64,6 +64,7 @@ export class OpenAiCompatibleAdapter implements ProviderAdapter {
     const params: OpenAI.Chat.ChatCompletionCreateParamsNonStreaming = {
       model: r.model,
       messages: r.messages,
+      temperature: TUNING.temperature,
       [this.maxTokensParam]: r.maxCompletionTokens,
     };
     if (r.reasoningEffort) params.reasoning_effort = r.reasoningEffort;
