@@ -16,7 +16,8 @@ export function normaliseText(raw: string): string {
     raw
       // eslint-disable-next-line no-control-regex
       .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
-      .replace(/[ \t]+$/gm, '')
+      // Without the look-behind, a long run of spaces inside a line is matched again from each of them.
+      .replace(/(?<![ \t])[ \t]+$/gm, '')
       .replace(/\n{3,}/g, '\n\n')
       .trim()
   );
