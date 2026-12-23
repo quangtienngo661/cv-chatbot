@@ -27,6 +27,11 @@ export function mapProviderError(e: unknown, id: ProviderId): ProviderError {
   if (id === 'cloudflare' && status === 429 && (String(e.code) === '3036' || /daily free allocation/i.test(detail))) {
     return fail('quota_exhausted');
   }
+  // An unknown model is a 400 there, not a 404.
+  if (id === 'cloudflare' && status === 400 && String(e.code) === '5007') {
+    log.warn('provider_unavailable', { provider: id, status });
+    return fail('unavailable');
+  }
   if (status === 429 || status === 498) {
     return new ProviderError('rate_limited', status, retryAfterMs(e.headers as Headers | undefined));
   }
