@@ -10,6 +10,12 @@ describe('Markdown', () => {
     expect(view.querySelectorAll('li')).toHaveLength(2);
   });
 
+  it('lets a wide table scroll by itself, also with the keyboard', () => {
+    const table = show('Before\n\n| a | b |\n|---|---|\n| 1 | 2 |').querySelector('table')!;
+    expect(table.parentElement!.tabIndex).toBe(0);
+    expect(table.parentElement!.children).toHaveLength(1);
+  });
+
   it('renders no image, so nothing is fetched from an address in the text', () => {
     expect(show('![x](https://evil.example/?d=1)').querySelector('img')).toBeNull();
   });

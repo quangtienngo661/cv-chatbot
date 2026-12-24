@@ -48,6 +48,11 @@ export const STUB_ANSWER = [
   '- Ask your former mentor how many orders the system handled each day.',
   '',
   "If you can't confirm a number, describe the scope instead, for example “used by the whole warehouse team”.",
+  '',
+  '| Bullet | What it shows | What is missing | Where to look | What to do |',
+  '|---|---|---|---|---|',
+  '| REST APIs | You can own a feature | How many, and how fast | Repository and monitoring | Rewrite it first |',
+  '| Payment bugs | You work well in a team | Your share of the work | Closed tickets | Add the team size |',
 ].join('\n');
 
 const DEFAULT_DELAY_MS = 40;
