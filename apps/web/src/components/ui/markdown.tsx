@@ -17,10 +17,23 @@ function Link({ node, href, children }: ComponentProps<'a'> & ExtraProps) {
   );
 }
 
+function Table({ children }: ComponentProps<'table'>) {
+  return (
+    <div className="scroll-x" tabIndex={0}>
+      <table>{children}</table>
+    </div>
+  );
+}
+
 /** Model output as Markdown: no raw HTML, and no images, which would send a request to any address it names. */
 export function Markdown({ text }: { text: string }) {
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={['img']} components={{ a: Link }}>
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      skipHtml
+      disallowedElements={['img']}
+      components={{ a: Link, table: Table }}
+    >
       {text}
     </ReactMarkdown>
   );

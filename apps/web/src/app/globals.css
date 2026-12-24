@@ -331,6 +331,9 @@
   .bot pre {
     overflow-x: auto;
   }
+  .bot .scroll-x {
+    margin-top: --spacing(3);
+  }
   .tag {
     font-size: var(--text-sm);
     color: var(--color-muted);
@@ -714,6 +717,14 @@
     padding: --spacing(2) --spacing(3);
     border-bottom: 1px solid var(--color-line);
     white-space: nowrap;
+  }
+  .bot th,
+  .bot td {
+    white-space: normal;
+    /* The chat breaks long words anywhere, which would let a column shrink to one letter. */
+    overflow-wrap: break-word;
+    min-width: 9em;
+    vertical-align: top;
   }
   .versions {
     list-style: none;
