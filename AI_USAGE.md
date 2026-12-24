@@ -48,6 +48,7 @@ answer that still reaches the limit gets a Continue button. See decision 39 in t
 | The real Groq model wrote figures the CV does not have into rewritten bullets | `eval:live`, then the same case repeated | The owner chose to tighten both prompts (decision 43) |
 | After that fix the model still made up details for a thin CV ("30+ students") and lost real figures of a full one | AI read the answers for the owner's CV; the owner asked for more rounds | New prompts, a lower temperature, and a check of the figures in code (decision 44) |
 | The question box moved out of view: hidden labels made the page itself scroll | The owner, using the app | Fixed, and the browser tests check that the page does not scroll |
+| A wide table in a chat answer was cut off on the right, with no way to scroll to the rest | AI trying the chat with real answers | Cells wrap and the table scrolls by itself; the stub answer now has such a table, so the browser tests cover it |
 | An unknown Cloudflare model answers 400, which ended the request instead of moving on | Provider smoke test | Mapped to the next service, test first |
 
 ## Work log
@@ -62,7 +63,10 @@ answer that still reaches the limit gets a Continue button. See decision 39 in t
 | 2026-12-23 | shadcn/ui for the button and the dialog, as decision 20 says | Code, dialog tests first, screenshots before and after | Required the decision to be followed | CI, component and browser tests, screenshot and style comparison at 360 and 1280 px |
 | 2026-12-23 | First test against real AI services: smoke tests S2 to S5, injection eval, one walk through the app | Smoke script, measurements, fixes | Entered the keys; kept the token estimate and chose the prompt fix (decisions 42 and 43) | `eval:live` 10 of 10 after the fix, measurements in the spec |
 | 2026-12-23 | Prompts that stop the model from making things up, a figure check in code, the question box, a database diagram | 18 prompt rounds with real calls, code, tests first | Reported the question box, asked for the prompt rounds and the diagram, approved the figure check (decision 44) | `eval:live` 10 of 10 before the figure check was added, reviews and answers through the running app, unit tests |
+| 2026-12-23 | First deployment: Vercel, EC2, a free hostname | Setup script for the variables and secrets, step-by-step guidance, checks of the public address | Created the accounts and the server, entered the keys, approved the release | Requests and a browser against the public address (results in spec §17) |
+| 2026-12-24 | Wide tables in the chat, documents brought up to date | Test first, fix, documents | Approved the work | Unit tests, a browser at 360 and 1280 px |
 
-**Not checked yet (2026-12-23):** no real call has needed the repair for a wrong figure yet, only tests did. The model can still make a claim without a figure, or credit one project with the work of
-another; only the prompt guards against that. Nothing is deployed. Gemini has not been called, and Cloudflare's daily-quota error has not
+**Not checked yet (2026-12-24):** no real call has needed the repair for a wrong figure yet, only tests did. The model can still make a claim without a figure, or credit one project with the work of
+another; only the prompt guards against that. On the public address, the admin session, Stop reaching the server, rate limits for two
+networks and a real phone are still to be checked. Gemini has not been called, and Cloudflare's daily-quota error has not
 been triggered.

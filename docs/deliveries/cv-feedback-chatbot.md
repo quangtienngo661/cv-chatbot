@@ -52,3 +52,24 @@ Full plan: `docs/superpowers/plans/2026-12-22-cv-feedback-chatbot.md`
 - 28: **Stop and ask for keys** (no later than the morning of 2026-12-26)
 - 29: Provider smoke tests; adjust limits to the results
 - 30: Deploy, check the public URL, turn on branch protection
+
+# CV Feedback Chatbot: as-built (2026-12-24)
+
+Live at https://cv-feedback-ma.vercel.app: the web app on Vercel, the API, Postgres and Caddy on one EC2 instance. All tiers of the
+plan (P0, P1, P2) are built, in PRs #1 to #15.
+
+**What differs from the plan**
+- AI limits are variables per provider, not constants in the code (decision 39).
+- While the database is down, the settings and prompts last read stay in use (decision 40).
+- The keyboard reaches the "Choose file" button, not the drop zone (decision 41).
+- Code checks the figures in rewritten bullets: one repair call, then `[number]` (decision 44). The plan relied on the prompts.
+- The button and the dialog were first built without shadcn/ui, against decision 20, and rebuilt on it in PR #13.
+- PDFs are read in a worker thread, because a time limit alone could not stop the work (PR #7).
+
+**Results:** smoke tests S1 to S6 are in spec §17, with what is still open on the public address. The last `eval:live` run passed 10 of
+10 on 2026-12-23, before the figure check in code was added.
+
+**Known gaps**
+- A failed deployment does not roll back by itself.
+- Rate limits and budgets are in memory, so a restart resets them.
+- Made-up claims without a figure, and the chat, rely on the prompts alone.
