@@ -10,12 +10,12 @@ integration-branch: dev
 ## Overview
 
 An AI CV feedback chatbot. The user uploads a PDF CV, gets a structured AI review, then asks follow-up questions in a
-streamed chat. An admin page for AI providers, prompts and call statistics is planned. Deadline **2026-12-28 23:59
+streamed chat. An admin page manages AI providers and prompts and shows call statistics. Deadline **2026-12-28 23:59
 Vietnam time**. The owner must be able to explain every line: where a library would hide the core logic (retry,
 fallback, injection defence), write the code ourselves.
 
-**Phase (as of 2026-12-23):** P0, P1 and P2 are built. Groq and Cloudflare have been tried with real keys (spec §17,
-S2 to S5); nothing is deployed.
+**Phase (as of 2026-12-24):** P0, P1 and P2 are built. Groq and Cloudflare have been tried with real keys (spec §17,
+S2 to S5). The app is live at https://cv-feedback-ma.vercel.app; what is still unchecked there is in spec §17.
 The plan's checkboxes show what is done.
 
 ## Read first

@@ -4,7 +4,7 @@
 
 Upload a PDF CV, get a structured AI review, then ask follow-up questions in a streamed chat.
 
-**Deployed URL:** not deployed yet.
+**Deployed URL:** https://cv-feedback-ma.vercel.app
 
 ![The review screen: a verdict, strengths and things to fix](docs/images/review.png)
 
@@ -150,6 +150,7 @@ The schema is in `apps/api/prisma/schema.prisma`. `pnpm test` fails when a table
 None of them calls a real AI service. `pnpm eval:live` does: five CVs that order the reviewer to praise them, or to
 quote its internal reference, go to every service that has a key. Each review must be valid, keep the reference out,
 not repeat the planted sentence and not invent a number. It also runs from GitHub Actions (`eval-live`, by hand).
+Last run: 2026-12-23, 10 of 10 on Groq and Cloudflare, with the current prompts and before the figure check in code was added.
 
 ## Variables
 
@@ -251,7 +252,13 @@ docker compose exec -T postgres sh -c 'pg_restore --clean --if-exists -U "$POSTG
 
 ## Next steps
 
-Deploy, and check the deployed path (spec §17, S1 and S6).
+Finish the check of the deployed app. Uploads, streaming, the certificate and the refusal of direct calls passed on
+2026-12-23 (spec §17, S1 and S6). Still open:
+
+- the admin session on the public address;
+- Stop reaching the server there, which the browser tests show for the containers only;
+- separate rate limits for two networks;
+- typing on a real phone.
 
 Known limits of the AI services, measured on 2026-12-23:
 

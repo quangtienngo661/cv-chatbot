@@ -959,7 +959,7 @@ Uses one English and one Vietnamese fictional CV.
 
 ### Task 30: Deploy and check the real path (S1, S6)
 
-- [ ] Prepare EC2 with the owner: Docker, swap, security group 22/80/443, env file, `docker login ghcr.io`. S6: Caddy gets a certificate for
+- [x] Prepare EC2 with the owner: Docker, swap, security group 22/80/443, env file, `docker login ghcr.io`. S6: Caddy gets a certificate for
       `API_HOSTNAME` (`curl -v https://…/health` → 200). Fail → another free DNS provider; then spec §3's HTTP fallback, after asking
       the owner.
 - [ ] Vercel project: root `apps/web`, production branch `main`, previews off, env `API_ORIGIN`, `PROXY_SHARED_SECRET`. Set
@@ -968,7 +968,7 @@ Uses one English and one Vietnamese fictional CV.
       admin sign-in keeps its cookie; two networks get separate throttle counters. Fail → `deploy/fallbacks.md`.
 - [ ] A direct call to the EC2 host without the secret → 403. An unparseable Groq key on EC2 for one request → Cloudflare answers;
       restore the key.
-- [ ] Enable branch protection with the owner: required checks `checks`, `db`, `e2e` on `dev` and `main`. A PR with a failing test cannot
+- [x] Enable branch protection with the owner: required checks `checks`, `db`, `e2e` on `dev` and `main`. A PR with a failing test cannot
       be merged.
 - [ ] README: public URL, CI badge, last `eval-live` run. The owner checks the composer with the keyboard open on a real phone.
-- [ ] Commit `docs(readme): add live url and verification results`. Write `# As-built` in `docs/deliveries/cv-feedback-chatbot.md`.
+- [x] Commit `docs(readme): add live url and verification results`. Write `# As-built` in `docs/deliveries/cv-feedback-chatbot.md`.

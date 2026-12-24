@@ -65,8 +65,8 @@ Browser ──HTTPS──▶ Vercel: apps/web (Next.js)
 
 - The browser only ever talks to the Vercel origin. No CORS, no backend address in client code.
 - Vercel forwards `/api/*` to `https://<free-hostname>` (e.g. a DuckDNS name pointing at the Elastic IP). Caddy
-  terminates TLS with an automatic certificate and proxies to the API container. Whether the chosen free hostname
-  gets a certificate is **ASSUMPTION** → smoke test S6. If no hostname can get one, the fallback is: plain HTTP for the
+  terminates TLS with an automatic certificate and proxies to the API container. The chosen DuckDNS name
+  got its certificate (VERIFIED 2026-12-23, smoke test S6). If no hostname could get one, the fallback is: plain HTTP for the
   user API, and the admin API is reachable **only through an SSH tunnel** (never through the public path).
 - The forwarding lives in Next.js `apps/web/src/proxy.ts`: `NextResponse.rewrite` to `API_ORIGIN` with the `/api` prefix
   removed. It **overwrites** two request headers: `x-origin-secret` (from `PROXY_SHARED_SECRET`) and `x-client-ip` (from
@@ -82,8 +82,8 @@ Browser ──HTTPS──▶ Vercel: apps/web (Next.js)
   delivered it in one piece (VERIFIED locally: 1 chunk after 4 s; with `no-transform`: 13 chunks, the first after
   0.3 s). Every other API response sends `Cache-Control: no-store`; `proxy.ts` also sets
   `x-vercel-enable-rewrite-caching: 0`.
-- Whether the same rewrite streams, forwards cookies, propagates aborts and accepts 4 MB bodies **on Vercel** is
-  **ASSUMPTION** → smoke test S1. Fallback: a `routes` entry with a `request.headers` transform in `vercel.json` (VERIFIED
+- **On Vercel** the same rewrite streams and accepts bodies close to 4 MB (VERIFIED 2026-12-23, smoke test S1). Whether it
+  forwards cookies and propagates aborts there is **ASSUMPTION** until S1 is complete. Fallback: a `routes` entry with a `request.headers` transform in `vercel.json` (VERIFIED
   in Vercel's rewrites docs), then a Next.js catch-all route handler (Vercel Function body limit 4.5 MB, VERIFIED).
 
 ### 3.1 Repository layout (pnpm workspace)
@@ -703,6 +703,13 @@ toward limits.
 | S4 | Groq `reasoning_effort`; real token counts vs the chars/3 estimate; whether `max_completion_tokens` counts against TPM | Lower caps; adjust divisor; tokenizer upgrade |
 | S5 | Groq strict schema accepts the constraint-free schema; Groq free-plan limits read from the console | Best-effort JSON mode + zod; adjust daily budgets |
 | S6 | Caddy obtains a certificate for the free hostname | Try another free DNS provider; else admin via SSH tunnel only, user API over HTTP (accepted risk restored and documented) |
+
+Results on the public address, 2026-12-23:
+
+| ID | Passed | Still open |
+|---|---|---|
+| S1 | The first words of a chat answer arrived after 453 ms and the last after 918 ms, in 18 pieces. A 3.90 MB PDF was parsed in 1.25 s; one of 4.05 MB got `CV_TOO_LARGE`. The review came from Groq in 1.5 s | An `aborted` row after Stop, the admin session cookie, separate rate limits for two networks |
+| S6 | `/health` answered 200 over HTTPS with a valid certificate, HTTP redirected to HTTPS, and a direct call without the secret got 403 | None |
 
 Other open risks: Groq's docs do not state whether API data is used for training; AWS account free-plan window and
 IPv4 cost unverified; the brief lists Vercel/Netlify/Render/Railway as hosts, and the submitted link is the Vercel app
